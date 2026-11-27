@@ -52,7 +52,7 @@ export default function FisheryPage() {
             </div>
             <div className="lg:col-span-6">
               <FishSketch species={e.sketch} className="w-40 text-ink/85" />
-              <h2 id={`${e.slug}-title`} className="display-lg mt-4 uppercase">
+              <h2 id={`${e.slug}-title`} className="display-lg brush mt-4">
                 {e.name}
               </h2>
               <div className="mt-5 space-y-4 text-[1.0625rem] text-ink-soft">

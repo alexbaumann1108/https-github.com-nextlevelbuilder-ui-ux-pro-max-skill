@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Libre_Caslon_Text, Nunito_Sans, Special_Elite } from "next/font/google";
+import localFont from "next/font/local";
 import { site, siteUrl } from "@/content/site";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
@@ -27,6 +28,14 @@ const typewriter = Special_Elite({
   variable: "--font-label-face",
   subsets: ["latin"],
   weight: "400",
+  display: "swap",
+});
+
+// Frigate Brush: capitals traced from the owner's hand-brushed alphabet
+// (frigate/brand/fonts/frigate-brush). Used for headlines only.
+const brush = localFont({
+  src: "../fonts/FrigateBrush.woff2",
+  variable: "--font-brush-face",
   display: "swap",
 });
 
@@ -71,7 +80,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${caslon.variable} ${nunito.variable} ${typewriter.variable}`}>
+    <html lang="en" className={`${caslon.variable} ${nunito.variable} ${typewriter.variable} ${brush.variable}`}>
       <body className="flex min-h-svh flex-col">
         <SiteHeader />
         <main id="main" className="flex-1">

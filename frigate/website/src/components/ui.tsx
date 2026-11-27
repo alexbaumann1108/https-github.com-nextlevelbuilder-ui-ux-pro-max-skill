@@ -57,7 +57,7 @@ export function PageHeader({
       <div className="shell relative grid items-end gap-10 md:grid-cols-12">
         <div className="md:col-span-7">
           <p className="label rise text-orange-ink">{label}</p>
-          <h1 className="display-lg rise mt-4" style={{ animationDelay: "0.08s" }}>
+          <h1 className="display-lg brush rise mt-4" style={{ animationDelay: "0.08s" }}>
             {title}
           </h1>
           {lede && (
@@ -208,7 +208,7 @@ export function BookingBand({
     <section className="relative overflow-hidden bg-seafoam-deep text-parchment">
       <div className="shell relative grid gap-10 py-20 md:grid-cols-12 md:items-center md:py-24">
         <div className="md:col-span-7">
-          <h2 className="display-lg">{title}</h2>
+          <h2 className="display-lg brush">{title}</h2>
           <p className="lede mt-5 max-w-xl text-parchment/85">
             Tell us your dates, the fish you&apos;re after and who&apos;s coming. We&apos;ll
             check the tides and get back to you to plan the day.

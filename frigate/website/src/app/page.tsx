@@ -54,7 +54,7 @@ export default function Home() {
 
         <div className="shell grid gap-10 pb-12 pt-32 md:pb-16 lg:grid-cols-12 lg:items-end">
           <div className="lg:col-span-8">
-            <h1 className="display-xl rise max-w-[15ch] uppercase" style={{ animationDelay: "0.15s" }}>
+            <h1 className="display-xl brush rise max-w-[15ch]" style={{ animationDelay: "0.15s" }}>
               Fish Southwest Florida
             </h1>
             <p className="label rise mt-4 text-paper/85" style={{ animationDelay: "0.22s" }}>
@@ -145,7 +145,7 @@ export default function Home() {
                     </div>
                   )}
                 </Link>
-                <h3 className="mt-10 text-[1.9rem] uppercase tracking-[0.02em]">{e.name}</h3>
+                <h3 className="brush mt-10 text-[2.2rem]">{e.name}</h3>
                 {e.season && <p className="label mt-2 text-orange-ink">{e.season.label}</p>}
                 <p className="mt-3 flex-1 text-ink-soft">{e.summary}</p>
                 <Link href={`/fishery#${e.slug}`} className="link mt-5 self-start font-bold">
