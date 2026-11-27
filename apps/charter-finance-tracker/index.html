@@ -245,7 +245,7 @@ dialog::backdrop { background: rgb(5 15 20 / .55); }
   // ================= state =================
   let db = null, mcp = null, sample = null, assets = null, canWrite = true;
   let trips = [], ledger = [], taxes = [], miles = [], service = [], renewals = [], clients = [], scouting = [];
-  let scoutQuery = "";
+  let scoutQuery = "", scope = "all";
   let custQuery = "", custSort = "az", clientMail = null, fileKey = null;
   let settings = { name: "", halfPrice: 600, fullPrice: 1100, incomeRate: 12, stateRate: 0, mileRate: 0.70, homePort: "", engineHours: "", engineHoursDate: "" };
   const loaded = { trips: false, ledger: false };
@@ -288,12 +288,15 @@ dialog::backdrop { background: rgb(5 15 20 / .55); }
   const inRange = (d, r) => { if (!d) return false; const x = pd(d); return x >= r.start && x <= r.end; };
 
   // ================= computations =================
-  function compute(r) {
+  const inScope = (e, sc) => sc === "charter" ? !e.scoutId : sc === "solo" ? !!e.scoutId : true;
+  function compute(r, sc = "all") {
     const days = Math.max(1, Math.round((r.end - r.start) / DAY) + 1);
-    const T = trips.filter(t => inRange(t.date, r));
+    const T = sc === "solo" ? [] : trips.filter(t => inRange(t.date, r));
+    const S = sc === "charter" ? [] : scouting.filter(x => inRange(x.date, r));
+    const sHours = S.reduce((a, x) => a + (+x.hours || 0), 0);
     const done = T.filter(t => t.status === "completed");
     const canc = T.filter(t => t.status === "cancelled");
-    const L = ledger.filter(e => inRange(e.date, r));
+    const L = ledger.filter(e => inRange(e.date, r) && inScope(e, sc));
     const exp = L.filter(e => e.kind === "expense");
     const otherInc = L.filter(e => e.kind === "income").reduce((a, e) => a + (+e.amount || 0), 0);
     const tripInc = T.reduce((a, t) => a + tripIncome(t), 0);
@@ -317,7 +320,7 @@ dialog::backdrop { background: rgb(5 15 20 / .55); }
     T.forEach(t => { const k = t.date.slice(0, 7); (months[k] ||= { inc: 0, exp: 0 }).inc += tripIncome(t); });
     L.forEach(e => { const k = e.date.slice(0, 7); (months[k] ||= { inc: 0, exp: 0 })[e.kind === "income" ? "inc" : "exp"] += +e.amount || 0; });
     return { days, weeks: days / 7, monthsN: days / 30.4375, yearsN: days / 365.25, T, done, canc, income, tripInc, otherInc, tips, expTotal,
-      net: income - expTotal, byCat, types, fuelCost, gallons, fuelPricedCost, variable, fixed, hours, party, wd, months };
+      net: income - expTotal, byCat, types, fuelCost, gallons, fuelPricedCost, variable, fixed, hours, party, wd, months, S, sHours };
   }
 
   function taxCalc(year) {
@@ -414,6 +417,8 @@ dialog::backdrop { background: rgb(5 15 20 / .55); }
   }
   document.addEventListener("focusout", () => setTimeout(() => { if (pendingRender) render(); }, 0));
 
+  const SCOPES = [["charter", "Charters"], ["solo", "Solo trips"], ["all", "Combined"]];
+  function scopeChips() { return `<div class="seg" role="group" aria-label="Show data for" style="margin-bottom:12px">${SCOPES.map(([k, l]) => `<button type="button" data-scope="${k}" aria-pressed="${scope === k}">${l}</button>`).join("")}</div>`; }
   function periodChips() {
     const opts = [["week", "Week"], ["month", "Month"], ["year", "Year"], ["lastyear", "Last year"], ["all", "All time"]];
     return `<div class="periods">${opts.map(([k, l]) => `<button class="chip" type="button" data-period="${k}" aria-pressed="${period === k}">${l}</button>`).join("")}</div>`;
@@ -570,9 +575,9 @@ dialog::backdrop { background: rgb(5 15 20 / .55); }
     const first = calMonth, y = first.getFullYear(), mo = first.getMonth();
     const start = addDays(first, -first.getDay());
     const byDay = {};
-    trips.forEach(t => (byDay[t.date] ||= []).push({ k: t.status === "completed" ? (t.type === "full" ? "full" : "") : t.status }));
+    if (scope !== "solo") trips.forEach(t => (byDay[t.date] ||= []).push({ k: t.status === "completed" ? (t.type === "full" ? "full" : "") : t.status }));
     gcal.events.forEach(e => (byDay[e.date] ||= []).push({ k: "gcal" }));
-    scouting.forEach(x => (byDay[x.date] ||= []).push({ k: "scout" }));
+    if (scope !== "charter") scouting.forEach(x => (byDay[x.date] ||= []).push({ k: "scout" }));
     let cells = ["S","M","T","W","T","F","S"].map(d => `<div class="wd">${d}</div>`).join("");
     const t0 = iso(today());
     for (let i = 0; i < 42; i++) {
@@ -583,7 +588,7 @@ dialog::backdrop { background: rgb(5 15 20 / .55); }
     }
     let dayHtml = "";
     if (calSel) {
-      const dt = trips.filter(t => t.date === calSel), de = gcal.events.filter(e => e.date === calSel), ds = scouting.filter(x => x.date === calSel);
+      const dt = scope === "solo" ? [] : trips.filter(t => t.date === calSel), de = gcal.events.filter(e => e.date === calSel), ds = scope === "charter" ? [] : scouting.filter(x => x.date === calSel);
       dayHtml = `<div style="margin-top:12px"><div class="card-head" style="margin-bottom:4px"><h3>${new Date(pd(calSel)).toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" })}</h3>${canWrite ? `<div class="add-row"><button class="btn small primary" type="button" data-new-trip-on="${calSel}">+ Charter</button><button class="btn small" type="button" data-new-scout-on="${calSel}">+ Solo trip</button></div>` : ""}</div>
         ${dt.length || de.length || ds.length ? `<div class="list">${dt.map(tripRow).join("")}${ds.map(scoutRow).join("")}${de.map(gcalRow).join("")}</div>` : `<p class="note">Nothing on this day.</p>`}</div>`;
     }
@@ -591,19 +596,20 @@ dialog::backdrop { background: rgb(5 15 20 / .55); }
     if (tripFilter !== "all") list = list.filter(t => tripFilter === t.type || tripFilter === t.status);
     list.sort((a, b) => b.date.localeCompare(a.date));
     const f = [["all", "All"], ["booked", "Booked"], ["half", "Half day"], ["full", "Full day"], ["cancelled", "Cancelled"]];
-    return `<div class="card"><div class="card-head"><h2>${MONTHS[mo]} ${y}</h2><div class="add-row"><button class="btn small" type="button" data-cal="-1" aria-label="Previous month">‹ Prev</button><button class="btn small" type="button" data-cal="0">Today</button><button class="btn small" type="button" data-cal="1" aria-label="Next month">Next ›</button></div></div>
+    return `${scopeChips()}<div class="card"><div class="card-head"><h2>${MONTHS[mo]} ${y}</h2><div class="add-row"><button class="btn small" type="button" data-cal="-1" aria-label="Previous month">‹ Prev</button><button class="btn small" type="button" data-cal="0">Today</button><button class="btn small" type="button" data-cal="1" aria-label="Next month">Next ›</button></div></div>
       <div class="cal">${cells}</div>
       <div class="legend" style="margin-top:8px;flex-wrap:wrap"><span><span class="dot" style="background:var(--accent)"></span>Half day</span><span><span class="dot" style="background:var(--ink)"></span>Full day</span><span><span class="dot" style="background:var(--warn)"></span>Booked</span><span><span class="dot" style="background:var(--bad)"></span>Cancelled</span><span><span class="dot" style="background:var(--good)"></span>Solo / scouting</span><span><span class="dot" style="background:var(--muted)"></span>Google Calendar</span></div>
       ${dayHtml}</div>
-    ${viewScoutLog()}
-    <div class="card"><div class="card-head"><h2>All trips</h2><span class="note">${list.length}</span></div>
+    ${scope !== "charter" ? viewScoutLog() : ""}
+    ${scope === "solo" ? "" : `<div class="card"><div class="card-head"><h2>Charters</h2><span class="note">${list.length}</span></div>
       <div class="periods" style="margin-bottom:8px">${f.map(([k, l]) => `<button class="chip" type="button" data-tripfilter="${k}" aria-pressed="${tripFilter === k}">${l}</button>`).join("")}</div>
-      ${list.length ? `<div class="list">${list.map(tripRow).join("")}</div>` : `<div class="empty"><h3>No trips here yet</h3><p>Tap <b>+ Trip</b> after each charter. Log future bookings too, with status “Booked”.</p></div>`}</div>`;
+      ${list.length ? `<div class="list">${list.map(tripRow).join("")}</div>` : `<div class="empty"><h3>No trips here yet</h3><p>Tap <b>+ Trip</b> after each charter. Log future bookings too, with status “Booked”.</p></div>`}</div>`}`;
   }
 
   // ---------- MONEY ----------
   function viewMoney() {
-    const r = periodRange(period), c = compute(r);
+    const r = periodRange(period), c = compute(r, scope);
+    if (scope === "solo") return scopeChips() + viewSoloMoney(r, c);
     const nTrips = c.done.length;
     const margin = c.income > 0 ? c.net / c.income * 100 : 0;
     const rows = Object.entries(TRIP_TYPES).filter(([k]) => k !== "other" || c.types.other.n > 0).map(([k, name]) => {
@@ -612,7 +618,9 @@ dialog::backdrop { background: rgb(5 15 20 / .55); }
     }).join("");
     const allRev = Object.values(c.types).reduce((a, t) => a + t.rev, 0);
     const table = `<div class="tbl-wrap"><table><thead><tr><th>Trip type</th><th>Trips</th><th>/ week</th><th>/ month</th><th>/ year</th><th>Revenue</th><th>Avg</th></tr></thead><tbody>${rows}
-      <tr class="total"><td>All trips</td><td>${nTrips}</td><td>${num(nTrips / c.weeks)}</td><td>${num(nTrips / c.monthsN)}</td><td>${num(nTrips / c.yearsN, 0)}</td><td>${money(allRev)}</td><td>${nTrips ? money(allRev / nTrips) : "—"}</td></tr></tbody></table></div>`;
+      <tr class="total"><td>All charters</td><td>${nTrips}</td><td>${num(nTrips / c.weeks)}</td><td>${num(nTrips / c.monthsN)}</td><td>${num(nTrips / c.yearsN, 0)}</td><td>${money(allRev)}</td><td>${nTrips ? money(allRev / nTrips) : "—"}</td></tr>
+      ${scope === "all" ? `<tr><td>Solo trips</td><td>${c.S.length}</td><td>${num(c.S.length / c.weeks)}</td><td>${num(c.S.length / c.monthsN)}</td><td>${num(c.S.length / c.yearsN, 0)}</td><td>—</td><td>—</td></tr>
+      <tr class="total"><td>Every day out</td><td>${nTrips + c.S.length}</td><td>${num((nTrips + c.S.length) / c.weeks)}</td><td>${num((nTrips + c.S.length) / c.monthsN)}</td><td>${num((nTrips + c.S.length) / c.yearsN, 0)}</td><td>${money(allRev)}</td><td>—</td></tr>` : ""}</tbody></table></div>`;
     const cats = Object.entries(c.byCat).sort((a, b) => b[1] - a[1]);
     const maxCat = cats.length ? cats[0][1] : 1;
     const bars = cats.length ? `<div class="bars">${cats.map(([k, v]) => `<div class="bar-row"><span class="nm">${esc(catName(k))}</span><span class="bar-track"><span class="bar-fill" style="width:${Math.max(2, v / maxCat * 100)}%"></span></span><span class="amt">${money(v)}</span></div>`).join("")}</div>` : `<p class="note">No expenses logged in this period.</p>`;
@@ -637,13 +645,13 @@ dialog::backdrop { background: rgb(5 15 20 / .55); }
       ["Busiest day", busiest],
       ["Cancellations", `${c.canc.length} (${num(cancRate, 0)}%)`],
       ["Free trips given", (() => { const f = c.done.filter(t => t.gift === "free"); return f.length ? `${f.length} · ${money(f.reduce((a, t) => a + (+t.fee || 0), 0))} value` : "—"; })()],
-      ["Solo / scouting trips", (() => { const sc = scouting.filter(x => inRange(x.date, r)); return sc.length ? `${sc.length} · ${num(sc.reduce((a, x) => a + (+x.hours || 0), 0), 1)} hrs · ${money(sc.reduce((a, x) => a + scoutCost(x), 0))} costs` : "—"; })()],
+      ...(scope === "charter" ? [] : [["Solo / scouting trips", (() => { const sc = c.S; return sc.length ? `${sc.length} · ${num(sc.reduce((a, x) => a + (+x.hours || 0), 0), 1)} hrs · ${money(sc.reduce((a, x) => a + scoutCost(x), 0))} costs` : "—"; })()]]),
       ["Trips bought as gifts", (() => { const g = c.done.filter(t => t.gift === "bought"); return g.length ? `${g.length} · ${money(g.reduce((a, t) => a + tripIncome(t), 0))}` : "—"; })()],
       ["Best month", best],
     ].map(([k, v]) => `<div class="ins"><span class="k">${k}</span><span class="v">${v}</span></div>`).join("");
 
     // ledger
-    let lr = [...trips.filter(t => inRange(t.date, r) && t.status !== "booked").map(t => ({ ...t, _t: "trip" })), ...ledger.filter(e => inRange(e.date, r)).map(e => ({ ...e, _t: "ledger" }))];
+    let lr = [...trips.filter(t => inRange(t.date, r) && t.status !== "booked").map(t => ({ ...t, _t: "trip" })), ...ledger.filter(e => inRange(e.date, r) && inScope(e, scope)).map(e => ({ ...e, _t: "ledger" }))];
     if (ledgerFilter === "expense") lr = lr.filter(x => x._t === "ledger" && x.kind === "expense");
     else if (ledgerFilter === "income") lr = lr.filter(x => x._t === "trip" || x.kind === "income");
     else if (ledgerFilter === "noreceipt") lr = lr.filter(x => x._t === "ledger" && x.kind === "expense" && !x.receiptId);
@@ -653,22 +661,29 @@ dialog::backdrop { background: rgb(5 15 20 / .55); }
     const sumOut = lr.reduce((a, x) => a + (x._t === "ledger" && x.kind === "expense" ? +x.amount || 0 : 0), 0);
     const lf = [["all", "Everything"], ["income", "Money in"], ["expense", "Money out"], ["fuel", "Fuel"], ["bait", "Bait"], ["gear", "Gear"], ["maintenance", "Maintenance"], ["insurance", "Insurance"], ["noreceipt", "Missing receipt"]];
 
-    return `
+    const daysOut = new Set([...c.done.map(t => t.date), ...c.S.map(x => x.date)]).size;
+    return `${scopeChips()}
     <div class="card">
-      <div class="card-head"><h2>${esc(r.label)}</h2>${periodChips()}</div>
+      <div class="card-head"><h2>${scope === "charter" ? "Charters · " : "Combined · "}${esc(r.label)}</h2>${periodChips()}</div>
       <div class="hero">
         <div class="stat"><span class="label">Net profit</span><span class="big num ${c.net >= 0 ? "pos" : "neg"}">${money(c.net)}</span><span class="hint">${c.income > 0 ? num(margin, 0) + "% margin" : "No income yet"}</span></div>
         <div class="stat"><span class="label">Money in</span><span class="mid num in">${money(c.income)}</span><span class="hint">${money(c.tripInc)} trips · ${money(c.tips)} tips${c.otherInc ? " · " + money(c.otherInc) + " other" : ""}</span></div>
-        <div class="stat"><span class="label">Money out</span><span class="mid num outc">${money(c.expTotal)}</span><span class="hint">${money(c.fixed)} fixed · ${money(c.variable)} per-trip</span></div>
+        <div class="stat"><span class="label">Money out</span><span class="mid num outc">${money(c.expTotal)}</span><span class="hint">${money(c.fixed)} fixed · ${money(c.variable)} per-trip${scope === "charter" ? " · solo trip costs left out" : ""}</span></div>
       </div>
-      <div class="tiles">
+      ${scope === "all" ? `<div class="tiles">
+        <div class="tile"><div class="label">Charters run</div><div class="v num">${nTrips}</div></div>
+        <div class="tile"><div class="label">Solo trips</div><div class="v num">${c.S.length}</div></div>
+        <div class="tile"><div class="label">Days on the water</div><div class="v num">${daysOut}</div></div>
+        <div class="tile"><div class="label">Hours on the water</div><div class="v num">${num(c.hours + c.sHours, 0)}</div></div>
+      </div>` : ""}
+      <div class="tiles" ${scope === "all" ? 'style="border-top:0;margin-top:0"' : ""}>
         <div class="tile"><div class="label">Trips run</div><div class="v num">${nTrips}</div></div>
         <div class="tile"><div class="label">Half / full</div><div class="v num">${c.types.half.n} / ${c.types.full.n}</div></div>
         <div class="tile"><div class="label">Avg per trip</div><div class="v num">${nTrips ? money(avgRev) : "—"}</div></div>
         <div class="tile"><div class="label">Trips / week</div><div class="v num">${num(nTrips / c.weeks)}</div></div>
       </div>
     </div>
-    <div class="card"><div class="card-head"><h2>Trip averages</h2><span class="note">${esc(r.label)} · ${c.days} days</span></div>${table}
+    <div class="card"><div class="card-head"><h2>${scope === "all" ? "Trip averages" : "Charter averages"}</h2><span class="note">${esc(r.label)} · ${c.days} days</span></div>${table}
       <p class="note" style="margin:10px 0 0">Per week, month and year are your pace over the selected period. Only completed trips count.</p></div>
     <div class="card chart"><div class="card-head"><h2>Last 12 months</h2><div class="legend"><span><span class="dot" style="background:var(--accent)"></span>Money in</span><span><span class="dot" style="background:var(--out)"></span>Money out</span></div></div><div id="chart"></div></div>
     <div class="grid2">
@@ -680,6 +695,44 @@ dialog::backdrop { background: rgb(5 15 20 / .55); }
       <p class="note num" style="margin:4px 0 8px">In <b class="in">${money(sumIn, 2)}</b> · Out <b class="outc">${money(sumOut, 2)}</b> · ${lr.length} entries</p>
       ${lr.length ? `<div class="list">${lr.map(x => x._t === "trip" ? tripRow(x) : ledgerRow(x)).join("")}</div>` : `<div class="empty"><h3>Nothing logged here</h3><p>Tap <b>+ Expense</b> for fuel, bait, insurance, repairs and anything else you spend.</p></div>`}</div>`;
   }
+  const SPECIES = ["snook", "redfish", "trout", "tarpon", "permit", "bonefish", "jack", "sheepshead", "flounder", "pompano", "mackerel", "kingfish", "cobia", "grouper", "snapper", "mahi", "sailfish", "tuna", "wahoo", "barracuda", "shark", "bass", "drum", "ladyfish", "triggerfish", "amberjack"];
+  function viewSoloMoney(r, c) {
+    const S = c.S.slice().sort((a, b) => b.date.localeCompare(a.date));
+    const cost = S.reduce((a, x) => a + scoutCost(x), 0), n = S.length;
+    const gal = S.reduce((a, x) => a + (+x.gallons || 0), 0);
+    const areas = {}; S.forEach(x => { const k = (x.area || "Not noted").trim(); const o = areas[k] ||= { n: 0, h: 0 }; o.n++; o.h += +x.hours || 0; });
+    const areaList = Object.entries(areas).sort((a, b) => b[1].n - a[1].n);
+    const sp = {}; S.forEach(x => { const txt = `${x.caught || ""}`.toLowerCase(); SPECIES.forEach(k => { if (txt.includes(k)) sp[k] = (sp[k] || 0) + 1; }); });
+    const spList = Object.entries(sp).sort((a, b) => b[1] - a[1]);
+    const maxA = areaList.length ? areaList[0][1].n : 1, maxS = spList.length ? spList[0][1] : 1;
+    const types = {}; S.forEach(x => { const k = x.purpose || "Scouting"; types[k] = (types[k] || 0) + 1; });
+    const cats = Object.entries(c.byCat).sort((a, b) => b[1] - a[1]);
+    const maxCat = cats.length ? cats[0][1] : 1;
+    return `<div class="card">
+      <div class="card-head"><h2>Solo trips · ${esc(r.label)}</h2>${periodChips()}</div>
+      <div class="hero">
+        <div class="stat"><span class="label">Solo trips</span><span class="big num" style="color:var(--good)">${n}</span><span class="hint">${Object.entries(types).map(([k, v]) => `${v} ${k.toLowerCase()}`).join(" · ") || "None logged in this period"}</span></div>
+        <div class="stat"><span class="label">Hours on the water</span><span class="mid num">${num(c.sHours, 1)}</span><span class="hint">${n ? num(c.sHours / n, 1) + " hrs per trip" : "—"}</span></div>
+        <div class="stat"><span class="label">Cost</span><span class="mid num outc">${money(cost)}</span><span class="hint">Counted in your business expenses</span></div>
+      </div>
+      <div class="tiles">
+        <div class="tile"><div class="label">Cost per trip</div><div class="v num">${n ? money(cost / n) : "—"}</div></div>
+        <div class="tile"><div class="label">Cost per hour</div><div class="v num">${c.sHours ? money(cost / c.sHours) : "—"}</div></div>
+        <div class="tile"><div class="label">Fuel used</div><div class="v num">${gal ? num(gal, 0) + " gal" : "—"}</div></div>
+        <div class="tile"><div class="label">Trips / month</div><div class="v num">${num(n / c.monthsN)}</div></div>
+      </div></div>
+    <div class="card chart"><div class="card-head"><h2>Solo trip costs, last 12 months</h2><div class="legend"><span><span class="dot" style="background:var(--out)"></span>Fuel, bait & other</span></div></div><div id="chart"></div></div>
+    <div class="grid2">
+      <div class="card"><div class="card-head"><h2>Where you went</h2></div>
+        ${areaList.length ? `<div class="bars">${areaList.slice(0, 12).map(([k, o]) => `<div class="bar-row"><span class="nm">${esc(k)}</span><span class="bar-track"><span class="bar-fill" style="background:var(--good);width:${Math.max(4, o.n / maxA * 100)}%"></span></span><span class="amt">${o.n} · ${num(o.h, 1)} h</span></div>`).join("")}</div>` : `<p class="note">No solo trips in this period.</p>`}</div>
+      <div class="card"><div class="card-head"><h2>Fish you found</h2><span class="note">trips</span></div>
+        ${spList.length ? `<div class="bars">${spList.map(([k, v]) => `<div class="bar-row"><span class="nm">${esc(k[0].toUpperCase() + k.slice(1))}</span><span class="bar-track"><span class="bar-fill inb" style="width:${Math.max(4, v / maxS * 100)}%"></span></span><span class="amt">${v}</span></div>`).join("")}</div><p class="note" style="margin-bottom:0">Counted from the “Fish caught or seen” box on each solo trip.</p>` : `<p class="note">Fill in “Fish caught or seen” on your solo trips to see which species you're finding.</p>`}</div>
+    </div>
+    <div class="card"><div class="card-head"><h2>Where the money goes</h2><span class="note">${money(c.expTotal)}</span></div>
+      ${cats.length ? `<div class="bars">${cats.map(([k, v]) => `<div class="bar-row"><span class="nm">${esc(catName(k))}</span><span class="bar-track"><span class="bar-fill" style="width:${Math.max(2, v / maxCat * 100)}%"></span></span><span class="amt">${money(v)}</span></div>`).join("")}</div>` : `<p class="note">No solo trip costs in this period.</p>`}</div>
+    <div class="card"><div class="card-head"><h2>Solo trips</h2>${canWrite ? `<button class="btn small primary" type="button" data-act="add-scout">+ Solo trip</button>` : ""}</div>
+      ${S.length ? `<div class="list">${S.map(scoutRow).join("")}</div>` : `<p class="note">No solo trips in this period.</p>`}</div>`;
+  }
   function ledgerRow(e) {
     const sub = [e.vendor, e.gallons ? num(+e.gallons, 1) + " gal" : "", e.notes].filter(Boolean).map(esc).join(" · ");
     const isInc = e.kind === "income";
@@ -690,8 +743,8 @@ dialog::backdrop { background: rgb(5 15 20 / .55); }
     const t = today(); const ms = [];
     for (let i = 11; i >= 0; i--) { const d = new Date(t.getFullYear(), t.getMonth() - i, 1); ms.push({ k: iso(d).slice(0, 7), m: d.getMonth(), inc: 0, exp: 0 }); }
     const idx = Object.fromEntries(ms.map((m, i) => [m.k, i]));
-    trips.forEach(x => { const i = idx[x.date?.slice(0, 7)]; if (i != null) ms[i].inc += tripIncome(x); });
-    ledger.forEach(x => { const i = idx[x.date?.slice(0, 7)]; if (i != null) ms[i][x.kind === "income" ? "inc" : "exp"] += +x.amount || 0; });
+    if (scope !== "solo") trips.forEach(x => { const i = idx[x.date?.slice(0, 7)]; if (i != null) ms[i].inc += tripIncome(x); });
+    ledger.filter(x => inScope(x, scope)).forEach(x => { const i = idx[x.date?.slice(0, 7)]; if (i != null) ms[i][x.kind === "income" ? "inc" : "exp"] += +x.amount || 0; });
     const max = Math.max(1, ...ms.map(m => Math.max(m.inc, m.exp)));
     const step = niceStep(max / 4), top = Math.ceil(max / step) * step;
     const W = 720, H = 240, L = 52, R = 8, Tp = 10, B = 26, cw = (W - L - R) / 12, bw = Math.min(16, cw * .32);
@@ -1533,6 +1586,7 @@ Question: ${q}`;
     const b = e.target.closest("button"); if (!b) return;
     const d = b.dataset;
     if (d.tab) { tab = d.tab; if (tab !== "inbox") { mail.open = null; mail.compose = null; } if (tab !== "customers") custSel = null; render(true); window.scrollTo(0, 0); }
+    else if (d.scope) { scope = d.scope; render(true); }
     else if (d.period) { period = d.period; render(true); }
     else if (d.tripfilter) { tripFilter = d.tripfilter; render(true); }
     else if (d.ledgerfilter) { ledgerFilter = d.ledgerfilter; render(true); }
