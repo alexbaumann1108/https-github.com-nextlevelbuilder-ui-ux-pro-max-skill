@@ -80,6 +80,11 @@ export const experiences: Experience[] = [
       { label: "Fish", value: "Big migrating tarpon and juvenile tarpon" },
       { label: "Season", value: "Big tarpon late March to August; juveniles year-round" },
     ],
+    photo: {
+      src: "/photos/tarpon-jump-green-water.jpg",
+      alt: "A tarpon jumping clear of the green water off Sanibel",
+      position: "45% 35%",
+    },
     cardPhoto: {
       src: "/photos/tarpon-boatside-release-big-fish.jpg",
       alt: "A big tarpon released beside the boat in Pine Island Sound",
