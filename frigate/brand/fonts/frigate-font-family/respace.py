@@ -35,6 +35,7 @@ def side_space(ch):
             left.append(c.min() - pad); right.append(pad + adv - c.max())
     return min(left), min(right)
 
+DIAGONALS = set("AKVWXYkvwxy")
 groups = {"upper": [c for c in "ABCDEFGHIJKLMNOPQRSTUVWXYZ"], "lower": list("abcdefghijklmnopqrstuvwxyz"), "digit": list("0123456789")}
 changed = []
 for name, chars in groups.items():
@@ -43,7 +44,10 @@ for name, chars in groups.items():
     norm = float(np.median(allv))
     limit = norm * 1.45
     for c, s in sp.items():
-        if not s:
+        # Only the slanted diagonal letters had gaps. Open letters like L, T,
+        # C and r look roomy in the middle on purpose; trimming them crowds
+        # the next letter.
+        if not s or c not in DIAGONALS:
             continue
         L, R = s
         dl = max(0, L - limit); dr = max(0, R - limit)
