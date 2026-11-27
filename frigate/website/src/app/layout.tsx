@@ -1,27 +1,32 @@
 import type { Metadata, Viewport } from "next";
-import localFont from "next/font/local";
+import { Libre_Caslon_Text, Nunito_Sans, Special_Elite } from "next/font/google";
 import { site, siteUrl } from "@/content/site";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 import { LocalBusinessJsonLd } from "@/components/json-ld";
 import "./globals.css";
 
-// Frigate font family (owner supplied). Display: headings. Sans: everything
-// else, and the small uppercase labels. Display is respaced so letters like W
-// don't leave gaps (see frigate/brand/fonts/frigate-font-family).
-const frigateDisplay = localFont({
-  src: "../fonts/Frigate-Display.woff2",
-  variable: "--font-display-face",
-  weight: "800",
-  style: "italic",
+// Classic serif for headings.
+const caslon = Libre_Caslon_Text({
+  variable: "--font-serif-face",
+  subsets: ["latin"],
+  weight: ["400", "700"],
+  style: ["normal", "italic"],
   display: "swap",
 });
 
-const frigateSans = localFont({
-  src: "../fonts/Frigate-Sans.woff2",
+// Brand text face, the closest free match to the business card lettering.
+const nunito = Nunito_Sans({
   variable: "--font-text-face",
-  weight: "500",
-  style: "normal",
+  subsets: ["latin"],
+  display: "swap",
+});
+
+// Typewriter labels, like notes in a field book.
+const typewriter = Special_Elite({
+  variable: "--font-label-face",
+  subsets: ["latin"],
+  weight: "400",
   display: "swap",
 });
 
@@ -66,7 +71,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${frigateDisplay.variable} ${frigateSans.variable}`}>
+    <html lang="en" className={`${caslon.variable} ${nunito.variable} ${typewriter.variable}`}>
       <body className="flex min-h-svh flex-col">
         <SiteHeader />
         <main id="main" className="flex-1">
