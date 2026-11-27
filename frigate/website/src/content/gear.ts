@@ -20,6 +20,17 @@ export const gearKits = [
     tarponLink: false,
   },
   {
+    label: "Beach snook · April to August",
+    title: "Beach snook",
+    rows: [
+      { label: "Rod", value: "8-weight, the same rod we use for the rest of our inshore fishing." },
+      { label: "Line", value: "Intermediate. On the beach we fish an intermediate line most of the time." },
+    ],
+    flies: null,
+    note: "",
+    tarponLink: false,
+  },
+  {
     label: "Tarpon season · late March to August",
     title: "Tarpon",
     rows: [

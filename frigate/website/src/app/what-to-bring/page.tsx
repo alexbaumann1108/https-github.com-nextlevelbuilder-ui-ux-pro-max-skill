@@ -40,19 +40,23 @@ export default function WhatToBringPage() {
                 <Notes
                   rows={[
                     ...k.rows,
-                    {
-                      label: "Flies",
-                      value: (
-                        <>
-                          {k.flies.intro}
-                          <ul className="mt-2 list-disc space-y-1.5 pl-5 font-normal">
-                            {k.flies.list.map((x) => (
-                              <li key={x}>{x}</li>
-                            ))}
-                          </ul>
-                        </>
-                      ),
-                    },
+                    ...(k.flies
+                      ? [
+                          {
+                            label: "Flies",
+                            value: (
+                              <>
+                                {k.flies.intro}
+                                <ul className="mt-2 list-disc space-y-1.5 pl-5 font-normal">
+                                  {k.flies.list.map((x) => (
+                                    <li key={x}>{x}</li>
+                                  ))}
+                                </ul>
+                              </>
+                            ),
+                          },
+                        ]
+                      : []),
                   ]}
                 />
                 {k.note && <p className="mt-4 text-sm text-ink-soft">{k.note}</p>}
