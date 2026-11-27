@@ -244,8 +244,9 @@ Netlify works the same way (base directory `frigate/website`).
 
 - An old Florida field journal: parchment, seafoam, weathered tan and a little
   faded orange.
-- Libre Caslon Text for headings, Nunito Sans for text, Special Elite for
-  small typewriter labels.
+- The Frigate font family (`src/fonts`): **Frigate Display** for headings,
+  **Frigate Sans** for text and the small spaced-capital labels. Originals
+  and the respaced Display are in `frigate/brand/fonts/frigate-font-family`.
 - Hand-drawn art from the Frigate brand board, plus field-guide fish sketches
   (`src/components/fish-sketch.tsx`). The hero snook draws itself in once;
   that's the only automatic animation.

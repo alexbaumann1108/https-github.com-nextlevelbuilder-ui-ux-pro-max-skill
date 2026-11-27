@@ -21,9 +21,9 @@
   --color-orange-ink: #a85a2a;
   --color-alert: #a3321c;
 
-  --font-display: var(--font-serif-face), "Libre Caslon Text", Georgia, serif;
-  --font-sans: var(--font-text-face), "Avenir Next", Avenir, ui-sans-serif, system-ui, sans-serif;
-  --font-label: var(--font-label-face), "Courier New", ui-monospace, monospace;
+  --font-display: var(--font-display-face), "Avenir Next Condensed", "Arial Narrow", sans-serif;
+  --font-sans: var(--font-text-face), "Avenir Next Condensed", "Arial Narrow", ui-sans-serif, system-ui, sans-serif;
+  --font-label: var(--font-text-face), "Avenir Next Condensed", "Arial Narrow", ui-sans-serif, sans-serif;
 
   --ease-tide: cubic-bezier(0.22, 0.61, 0.36, 1);
 }
@@ -39,7 +39,7 @@
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .3 0 0 0 0 .22 0 0 0 .07 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
     color: var(--color-ink);
     font-family: var(--font-sans);
-    font-size: 1.0625rem;
+    font-size: 1.125rem;
     line-height: 1.65;
     -webkit-font-smoothing: antialiased;
   }
@@ -47,8 +47,10 @@
   h2,
   h3 {
     font-family: var(--font-display);
-    font-weight: 400;
-    line-height: 1.12;
+    font-weight: 800;
+    font-style: italic;
+    line-height: 1.08;
+    letter-spacing: -0.01em;
     text-wrap: balance;
   }
   p {
@@ -95,9 +97,9 @@
   }
 
   .display-xl {
-    font-size: clamp(2.4rem, 6.4vw, 5.6rem);
-    line-height: 1.02;
-    letter-spacing: 0.01em;
+    font-size: clamp(2.6rem, 7vw, 6rem);
+    line-height: 0.98;
+    letter-spacing: -0.025em;
   }
   .display-lg {
     font-size: clamp(2rem, 4.2vw, 3.6rem);
@@ -109,11 +111,12 @@
     font-size: clamp(1.1rem, 1.5vw, 1.25rem);
     line-height: 1.6;
   }
-  /* Typewriter label, used sparingly for real metadata. */
+  /* Small spaced capitals, like "Fly & Light Tackle Charters" in the logo. */
   .label {
     font-family: var(--font-label);
     font-size: 0.8125rem;
-    letter-spacing: 0.02em;
+    text-transform: uppercase;
+    letter-spacing: 0.16em;
     line-height: 1.4;
   }
 
