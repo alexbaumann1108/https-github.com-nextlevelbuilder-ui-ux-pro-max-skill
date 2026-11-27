@@ -133,7 +133,7 @@ export function GalleryGrid({ photos }: { photos: GalleryPhoto[] }) {
                   width={p.width}
                   height={p.height}
                   sizes="(min-width: 1024px) 30vw, (min-width: 640px) 45vw, 100vw"
-                  className="h-auto w-full transition-transform duration-700 ease-[var(--ease-tide)] group-hover:scale-[1.035]"
+                  className="aspect-[4/5] h-auto w-full object-cover transition-transform duration-700 ease-[var(--ease-tide)] group-hover:scale-[1.035]"
                 />
               </button>
             </li>

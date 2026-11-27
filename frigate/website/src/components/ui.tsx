@@ -233,3 +233,90 @@ export function BookingBand({
 
 /** Dashed note marking content that still needs the owner's details. */
 export { PlaceholderNote } from "./placeholder-note";
+
+/** Short label / value rows, like the notes beside each fishery. */
+export function Notes({ rows, className = "mt-8" }: { rows: readonly { label: string; value: React.ReactNode }[]; className?: string }) {
+  return (
+    <dl className={`${className} border-t border-tan/60`}>
+      {rows.map((n) => (
+        <div key={n.label} className="grid grid-cols-[5.5rem_1fr] gap-4 border-b border-tan/60 py-3">
+          <dt className="label pt-0.5 text-ink-soft">{n.label}</dt>
+          <dd className="font-semibold">{n.value}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+/** A ruled list with a small fly icon on each line. */
+export function IconList({ items, className = "mt-6" }: { items: readonly string[]; className?: string }) {
+  return (
+    <ul className={`${className} divide-y divide-tan/50 border-y border-tan/50`}>
+      {items.map((s) => (
+        <li key={s} className="flex items-center gap-4 py-4">
+          <Illustration name="icon-fly" className="w-7 shrink-0 text-ink/85" />
+          <span className="font-display text-[1.3rem]">{s}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** Small titled notes with an orange rule on top, in a grid. */
+export function Tiles({ items, columns = 2 }: { items: readonly { title: string; body: string }[]; columns?: 2 | 3 }) {
+  return (
+    <div className={`mt-12 grid gap-8 ${columns === 3 ? "sm:grid-cols-3" : "sm:grid-cols-2"}`}>
+      {items.map((t) => (
+        <div key={t.title} className="border-t-2 border-orange pt-4">
+          <h3 className="text-[1.3rem]">{t.title}</h3>
+          <p className="mt-2 text-sm text-ink-soft">{t.body}</p>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/** Questions and answers, plus FAQ data for search engines. */
+export function FaqSection({
+  id,
+  title,
+  items,
+  intro,
+  className = "",
+}: {
+  id: string;
+  title: string;
+  items: readonly { q: string; a: string }[];
+  intro?: React.ReactNode;
+  className?: string;
+}) {
+  const data = {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    mainEntity: items.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })),
+  };
+  return (
+    <section aria-labelledby={`${id}-title`} className={`py-20 md:py-28 ${className}`}>
+      <div className="shell grid gap-12 lg:grid-cols-12">
+        <div className="lg:col-span-4">
+          <p className="label text-orange-ink">Questions</p>
+          <h2 id={`${id}-title`} className="display-md mt-3">
+            {title}
+          </h2>
+          {intro && <p className="mt-4 text-ink-soft">{intro}</p>}
+        </div>
+        <div className="lg:col-span-8">
+          <div className="divide-y divide-tan/50 border-y border-tan/50">
+            {items.map((f) => (
+              <details key={f.q} className="py-4">
+                <summary className="cursor-pointer font-display text-[1.3rem]">{f.q}</summary>
+                <p className="mt-3 text-ink-soft">{f.a}</p>
+              </details>
+            ))}
+          </div>
+        </div>
+      </div>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(data).replace(/</g, "\\u003c") }} />
+    </section>
+  );
+}

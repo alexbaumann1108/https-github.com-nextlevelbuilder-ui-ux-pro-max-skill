@@ -28,9 +28,11 @@ export default function PrivacyPage() {
           </p>
           <h2>How we use it</h2>
           <p>
-            We use these details only to reply to you, check availability and
-            arrange your trip. We do not sell your information or add you
-            to marketing lists without asking.
+            We use these details to reply to you, check availability and
+            arrange your trip. From time to time, we may also email you our
+            fishing report or a short note about the season and upcoming trips.
+            We keep these emails occasional, and every one includes a link to
+            unsubscribe. We never sell or share your information.
           </p>
           <h2>How long we keep it</h2>
           <p>
@@ -39,8 +41,9 @@ export default function PrivacyPage() {
           </p>
           <h2>Your choices</h2>
           <p>
-            You can ask us to see, correct or delete the details we hold about
-            you at any time
+            You can unsubscribe from our emails at any time with the link at the
+            bottom of each one. You can also ask us to see, correct or delete
+            the details we hold about you at any time
             {site.email ? (
               <>
                 {" "}by emailing{" "}

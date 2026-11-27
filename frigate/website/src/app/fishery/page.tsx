@@ -18,7 +18,7 @@ export default function FisheryPage() {
       <PageHeader
         label="The fishery"
         title="Beach snook, tarpon and the backcountry"
-        lede="Sanibel sits in the middle of one of Florida's great inshore fisheries. These are the three we build our trips around."
+        lede="Sanibel sits in the middle of one of Florida's great inshore fisheries. These are the fisheries we're known for, and every trip is built around what's biting."
         sketch="tarpon"
       >
         <nav aria-label="On this page" className="rise mt-8 flex flex-wrap gap-2" style={{ animationDelay: "0.24s" }}>
@@ -71,6 +71,13 @@ export default function FisheryPage() {
               <Link href={`/book?trip=${e.slug}`} data-book className="btn btn-primary mt-8">
                 Book a {e.name.toLowerCase()} trip
               </Link>
+              {e.slug === "tarpon" && (
+                <p className="mt-5">
+                  <Link href="/fly-fishing-for-tarpon" className="link font-bold">
+                    Read our guide to fly fishing for tarpon
+                  </Link>
+                </p>
+              )}
             </div>
           </div>
         </section>

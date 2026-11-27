@@ -30,6 +30,11 @@ const p = (file: string, category: Category, alt: string, width: number, height:
 });
 
 export const gallery: GalleryPhoto[] = [
+  p("tarpon-boatside-release-big-fish.jpg", "tarpon", "A big tarpon released beside the boat", 720, 574),
+  p("tarpon-on-fly-boatside-leader.jpg", "tarpon", "A tarpon caught on fly, held beside the boat", 720, 960),
+  p("tarpon-jump-off-the-bow.jpg", "tarpon", "A tarpon jumping beside the boat on spinning tackle", 720, 1274),
+  p("tarpon-jump-green-water.jpg", "tarpon", "A tarpon jumping in green water", 720, 1092),
+  p("baby-tarpon-mangroves-bow.jpg", "tarpon", "A juvenile tarpon caught in the mangroves", 720, 960),
   p("redfish-on-the-fly-backcountry.jpg", "redfish", "A big redfish on the fly", 2400, 2025),
   p("snook-wading-big-fish-2.jpg", "snook", "A big snook landed while wading the beach", 1932, 2576),
   p("wading-the-mangroves-golden-light.jpg", "days", "Wading the mangrove shoreline at golden hour", 2576, 1717),

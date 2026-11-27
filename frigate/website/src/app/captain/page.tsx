@@ -36,7 +36,7 @@ export default function CaptainPage() {
           </div>
 
           <div className="lg:col-span-7 lg:pl-6">
-            <h2 className="display-md">The story</h2>
+            <h2 className="display-md">About {captain.name ?? "the captain"}</h2>
             {captain.bio.length > 0 ? (
               <div className="mt-6 space-y-4 text-[1.0625rem]">
                 {captain.bio.map((p) => (

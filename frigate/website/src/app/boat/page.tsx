@@ -15,7 +15,7 @@ export default function BoatPage() {
   const specs = showPlaceholders ? boat.specs : boat.specs.filter((s) => s.value);
   return (
     <>
-      <PageHeader label="The boat" title={boat.name} lede={boat.description[0]} art="boat-sketch" />
+      <PageHeader label="The boat" title={boat.name} lede={boat.summary} art="boat-sketch" />
 
       <section className="py-16 md:py-24">
         <div className="shell">

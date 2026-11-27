@@ -12,11 +12,11 @@ export function LocationMap() {
             Based on Sanibel Island
           </h2>
           <p className="mt-4 text-ink-soft">
-            Trips cover {site.serviceAreaSummary}. We&apos;ll confirm the meeting
-            spot when we plan your trip.
+            {site.whereWeFish} We&apos;ll confirm the meeting spot when we plan
+            your trip.
           </p>
           <ul className="mt-6 flex flex-wrap gap-2">
-            {site.serviceArea.map((a) => (
+            {site.mapAreas.map((a) => (
               <li key={a} className="label rounded-full border border-tan px-3 py-1.5">
                 {a}
               </li>

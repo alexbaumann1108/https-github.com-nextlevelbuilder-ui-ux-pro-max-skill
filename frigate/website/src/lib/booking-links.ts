@@ -1,8 +1,7 @@
 import { site } from "@/content/site";
 import { rates, formatPrice } from "@/content/rates";
 import { slotTimes } from "@/content/availability";
-import { cancellationPolicy } from "@/content/policies";
-import { experienceOptions } from "@/lib/inquiry";
+import { experienceOptions, tackleOptions } from "@/lib/inquiry";
 import { slotLabel, type Slot } from "@/lib/availability";
 
 /**
@@ -20,6 +19,8 @@ export type TripInfo = {
   tripLength: string; // "4" | "6" | "8"
   slot: Slot | "";
   message: string;
+  /** Fly, spin, both or none (eco tours). */
+  tackle?: string;
   /** Website request reference; missing for direct bookings. */
   ref?: string;
 };
@@ -46,6 +47,8 @@ export function tripTimes(b: Pick<TripInfo, "tripLength" | "slot">) {
   return slotTimes[key] ?? slotTimes.am;
 }
 
+export const tackleLabel = (v: string) => tackleOptions.find((o) => o.value === v)?.label ?? v;
+
 export const experienceLabel = (slug: string) =>
   experienceOptions.find((o) => o.value === slug)?.label ?? slug;
 
@@ -70,7 +73,8 @@ export function calendarLink(b: TripInfo, calendarId: string | null) {
     `${b.name}, ${b.guests} angler${b.guests === 1 ? "" : "s"}`,
     b.phone ? `Phone: ${b.phone}` : "",
     b.email ? `Email: ${b.email}` : "",
-    `Fishing: ${exp}`,
+    `Trip: ${exp}`,
+    b.tackle ? `Fly or spin: ${tackleLabel(b.tackle)}` : "",
     b.message ? `Notes: ${b.message}` : "",
     b.ref ? `Website request ${b.ref}` : "Booked directly",
   ]
@@ -88,14 +92,14 @@ export function calendarLink(b: TripInfo, calendarId: string | null) {
   return `https://calendar.google.com/calendar/render?${params}`;
 }
 
-/** The "you're booked" message, with the cancellation policy. */
+/** The "you're booked" message. */
 export function confirmationMessage(b: TripInfo) {
   const exp = experienceLabel(b.experience);
   const rate = rates.find((r) => String(r.hours) === b.tripLength);
   const first = b.name.split(" ")[0];
   const when = whenLabel(b).toLowerCase();
   const subject = `Your Frigate trip on ${longDate(b.date)} is confirmed`;
-  const body = `Hi ${first},\n\nYou're booked! ${exp}, ${when}, on ${longDate(b.date)}, for ${b.guests} angler${b.guests === 1 ? "" : "s"}${rate ? ` (${rate.name}, ${formatPrice(rate.price)})` : ""}.\n\nI'll be in touch the day before with the meeting spot and time.\n\n${cancellationPolicy.title}: ${cancellationPolicy.intro}\n${cancellationPolicy.items.map((i) => `- ${i}`).join("\n")}\n\nTight lines,\n${site.name}\n${site.phone}`;
+  const body = `Hi ${first},\n\nYou're booked! ${exp}, ${when}, on ${longDate(b.date)}, for ${b.guests} guest${b.guests === 1 ? "" : "s"}${rate ? ` (${rate.name}, ${formatPrice(rate.price)})` : ""}.\n\nI'll be in touch the day before with the meeting spot and time.\n\nTight lines,\n${site.name}\n${site.phone}`;
   return { subject, body };
 }
 

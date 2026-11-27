@@ -5,9 +5,10 @@ import { useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { site, showPlaceholders } from "@/content/site";
 import { rates, formatPrice } from "@/content/rates";
-import { bookingSchema, experienceOptions } from "@/lib/inquiry";
+import { bookingSchema, experienceOptions, tackleOptions } from "@/lib/inquiry";
+import { maxGuests } from "@/content/eco";
+import { inSeason } from "@/lib/season";
 import { experiences } from "@/content/fishery";
-import { cancellationPolicy } from "@/content/policies";
 import { dayStatus, slotLabel, type Booked, type Slot } from "@/lib/availability";
 import { scheduleSummary } from "@/content/availability";
 import { DateCalendar } from "./date-calendar";
@@ -40,10 +41,10 @@ export function BookingForm() {
       date: "",
       guests: "2",
       experience: experienceOptions.some((o) => o.value === qTrip) ? qTrip : "",
+      tackle: ["eco-tour", "shelling", "lunch"].includes(qTrip) ? "none" : "fly",
       tripLength: "",
       slot: "",
       message: "",
-      policy: "",
       website: "",
     },
     "booking",
@@ -86,14 +87,6 @@ export function BookingForm() {
             </div>
           ))}
         </dl>
-        <div className="mt-8 border-t border-tan/50 pt-6 text-sm">
-          <p className="label text-ink-soft">{cancellationPolicy.title}</p>
-          <ul className="mt-2 list-disc space-y-1 pl-5 text-ink-soft">
-            {cancellationPolicy.items.map((item) => (
-              <li key={item}>{item}</li>
-            ))}
-          </ul>
-        </div>
         <div className="mt-10 flex flex-col gap-3 sm:flex-row">
           <Link href="/fishery" className="btn btn-ink">
             Read about the fishery
@@ -109,14 +102,17 @@ export function BookingForm() {
   const submitting = f.status.state === "submitting";
   const chosen = v.date ? dayStatus(v.date, booked) : null;
   const allowedHours = chosen && chosen.open && !chosen.fullDay ? chosen.hours : null;
-  // Seasonal fisheries (beach snook): note the season, and flag dates outside it.
-  const season = experiences.find((e) => e.slug === v.experience)?.season;
-  const month = v.date ? Number(v.date.slice(5, 7)) : 0;
-  const seasonNote = !season
-    ? null
-    : month && season.from && season.to && (month < season.from || month > season.to)
-      ? `${season.note} Your date is outside the usual season, so we'll let you know how the beaches look or suggest another fishery.`
-      : season.note;
+  // Seasonal fisheries (beach snook, tarpon) can only be booked in season;
+  // the calendar crosses out the rest.
+  const seasonNote = experiences.find((e) => e.slug === v.experience)?.season?.note ?? null;
+  const guestMax = maxGuests(v.experience);
+  // Choosing a trip type keeps "fly or spin" and the guest count sensible.
+  const chooseTrip = (experience: string) => {
+    const ecoOnly = ["eco-tour", "shelling", "lunch"].includes(experience);
+    const tackle = ecoOnly ? "none" : v.tackle === "none" ? "fly" : v.tackle;
+    const guests = String(Math.min(Number(v.guests) || 1, maxGuests(experience)));
+    f.setMany({ experience, tackle, guests });
+  };
 
   const halfDayNote = chosen && chosen.open && !chosen.fullDay
     ? chosen.freeSlots.length === 1 && chosen.freeSlots[0] === "am" && !booked[v.date]?.length
@@ -153,7 +149,7 @@ export function BookingForm() {
       />
 
       <fieldset className="space-y-6">
-        <legend className="mb-6 font-display text-[1.6rem]">About you</legend>
+        <legend className="mb-6 font-display text-[1.6rem]">Your contact info</legend>
         <Field label="Your name" error={f.errors.name}>
           <input name="name" className="field" autoComplete="name" value={v.name} onChange={set("name")} onBlur={blur("name")} />
         </Field>
@@ -170,10 +166,10 @@ export function BookingForm() {
       <fieldset className="space-y-6">
         <legend className="mb-6 font-display text-[1.6rem]">Your trip</legend>
         <div>
-          <Field label="Type of fishing" error={f.errors.experience}>
-            <select name="experience" className="field" value={v.experience} onChange={set("experience")} onBlur={blur("experience")}>
+          <Field label="Type of trip" error={f.errors.experience}>
+            <select name="experience" className="field" value={v.experience} onChange={(e) => chooseTrip(e.target.value)} onBlur={blur("experience")}>
               <option value="" disabled>
-                Choose a fishery
+                Choose a trip
               </option>
               {experienceOptions.map((o) => (
                 <option key={o.value} value={o.value}>
@@ -184,6 +180,15 @@ export function BookingForm() {
           </Field>
           {seasonNote && <p className="mt-2 text-sm text-orange-ink">{seasonNote}</p>}
         </div>
+        <Field label="Fly or spin" error={f.errors.tackle}>
+          <select name="tackle" className="field" value={v.tackle} onChange={set("tackle")} onBlur={blur("tackle")}>
+            {tackleOptions.map((o) => (
+              <option key={o.value} value={o.value}>
+                {o.label}
+              </option>
+            ))}
+          </select>
+        </Field>
         <Field label="Trip length" error={f.errors.tripLength}>
           <select name="tripLength" className="field" value={v.tripLength} onChange={(e) => fit({ tripLength: e.target.value })} onBlur={blur("tripLength")}>
             <option value="" disabled>
@@ -202,7 +207,7 @@ export function BookingForm() {
             Preferred fishing date
           </p>
           <p id="date-hint" className="-mt-0.5 mb-3 text-sm text-ink-soft">
-            Trips run {scheduleSummary}. Crossed-out dates aren&apos;t available.
+            Trips run {scheduleSummary}. Beach snook (April to August) and tarpon (late March to August) can only be booked in season. Crossed-out dates aren&apos;t available.
           </p>
           <DateCalendar
             id="date-field"
@@ -210,6 +215,7 @@ export function BookingForm() {
             invalid={!!f.errors.date}
             describedBy={`date-label date-hint${f.errors.date ? " date-error" : ""}`}
             onBooked={setBooked}
+            allowed={(iso) => inSeason(v.experience, iso)}
             onChange={(d) => fit({ date: d })}
           />
           {halfDayNote && <p className="mt-2 text-sm text-orange-ink">{halfDayNote}</p>}
@@ -255,8 +261,12 @@ export function BookingForm() {
             {f.errors.slot && <p className="field-error">{f.errors.slot}</p>}
           </fieldset>
         )}
-        <Field label="Number of anglers" error={f.errors.guests}>
-          <AnglerStepper value={v.guests} onChange={(n) => f.set("guests", n)} onBlur={blur("guests")} />
+        <Field
+          label="Number of guests"
+          hint="Up to 2 anglers for fishing trips, or 3 guests on eco tours. For bigger groups we offer multi-boat trips."
+          error={f.errors.guests}
+        >
+          <AnglerStepper value={v.guests} max={guestMax} onChange={(n) => f.set("guests", n)} onBlur={blur("guests")} />
         </Field>
         <Field
           label="Questions or comments"
@@ -275,44 +285,18 @@ export function BookingForm() {
         </div>
       </fieldset>
 
-      <div
-        data-field="policy"
-        tabIndex={-1}
-        className="scroll-mt-32 rounded-[3px] border-[1.5px] border-tan bg-paper/70 p-5 outline-none sm:p-6"
-      >
-        <h3 className="font-display text-[1.35rem]">{cancellationPolicy.title}</h3>
-        <p className="mt-2 text-sm text-ink-soft">{cancellationPolicy.intro}</p>
-        <ul className="mt-3 list-disc space-y-1.5 pl-5 text-sm text-ink">
-          {cancellationPolicy.items.map((item) => (
-            <li key={item}>{item}</li>
-          ))}
-        </ul>
-        <label className="mt-5 flex cursor-pointer items-start gap-3 font-semibold">
-          <input
-            type="checkbox"
-            name="policy"
-            className="mt-0.5 h-5 w-5 shrink-0 accent-[var(--color-seafoam-deep)]"
-            checked={v.policy === "yes"}
-            onChange={(e) => f.set("policy", e.target.checked ? "yes" : "")}
-            aria-invalid={!!f.errors.policy}
-            aria-describedby={f.errors.policy ? "policy-error" : undefined}
-          />
-          <span>{cancellationPolicy.agree}</span>
-        </label>
-        {f.errors.policy && (
-          <p id="policy-error" className="field-error mt-2">
-            {f.errors.policy}
-          </p>
-        )}
-      </div>
+      <p className="text-sm text-ink-soft">
+        Fishing is never guaranteed. The captain makes the final call on weather, safety and where we go.
+      </p>
 
       <div className="space-y-4">
         <button type="submit" className="btn btn-primary w-full sm:w-auto" disabled={submitting}>
           {submitting ? "Sending inquiry…" : "Send booking inquiry"}
         </button>
         <p className="text-sm text-ink-soft">
-          This is an inquiry, not a confirmed booking. We use your details only to
-          plan your trip. See our{" "}
+          This is an inquiry, not a confirmed booking. We use your details to plan
+          your trip and may send you our occasional fishing report, which you can
+          unsubscribe from anytime. See our{" "}
           <Link href="/privacy" className="link">
             privacy notice
           </Link>
@@ -325,16 +309,18 @@ export function BookingForm() {
 
 function AnglerStepper({
   value,
+  max = 10,
   onChange,
   onBlur,
   ...aria
 }: {
   value: string;
+  max?: number;
   onChange: (v: string) => void;
   onBlur: () => void;
 }) {
   const n = Number(value) || 0;
-  const step = (d: number) => onChange(String(Math.min(10, Math.max(1, n + d))));
+  const step = (d: number) => onChange(String(Math.min(max, Math.max(1, n + d))));
   return (
     <div className="flex items-stretch">
       <button
@@ -359,7 +345,7 @@ function AnglerStepper({
       <button
         type="button"
         onClick={() => step(1)}
-        disabled={n >= 10}
+        disabled={n >= max}
         className="w-14 shrink-0 rounded-r-[3px] border-[1.5px] border-l-0 border-[#cbbd9f] bg-paper text-xl disabled:opacity-40"
         aria-label="More anglers"
       >

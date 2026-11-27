@@ -222,7 +222,7 @@ export function AddBookingForm({ calendarId }: { calendarId: string | null }) {
           </li>
         </ol>
         <p className="mt-3 text-sm text-ink-soft">
-          The confirmation includes the trip details and your cancellation policy.
+          The confirmation includes the trip details.
         </p>
       </div>
 

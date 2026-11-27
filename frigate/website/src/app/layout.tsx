@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Libre_Caslon_Text, Nunito_Sans, Special_Elite } from "next/font/google";
+import { Kaushan_Script, Libre_Caslon_Text, Nunito_Sans, Special_Elite } from "next/font/google";
 import localFont from "next/font/local";
 import { site, siteUrl } from "@/content/site";
 import { SiteHeader } from "@/components/site-header";
@@ -36,6 +36,14 @@ const typewriter = Special_Elite({
 const brush = localFont({
   src: "../fonts/FrigateBrush.woff2",
   variable: "--font-brush-face",
+  display: "swap",
+});
+
+// Backup for characters the brush alphabet doesn't have (like "&").
+const brushBackup = Kaushan_Script({
+  variable: "--font-brush-backup",
+  subsets: ["latin"],
+  weight: "400",
   display: "swap",
 });
 
@@ -80,7 +88,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${caslon.variable} ${nunito.variable} ${typewriter.variable} ${brush.variable}`}>
+    <html lang="en" className={`${caslon.variable} ${nunito.variable} ${typewriter.variable} ${brush.variable} ${brushBackup.variable}`}>
       <body className="flex min-h-svh flex-col">
         <SiteHeader />
         <main id="main" className="flex-1">

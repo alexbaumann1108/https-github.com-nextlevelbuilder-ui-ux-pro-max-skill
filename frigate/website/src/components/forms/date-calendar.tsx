@@ -31,6 +31,7 @@ export function DateCalendar({
   describedBy,
   id,
   onBooked,
+  allowed,
 }: {
   value: string;
   onChange: (iso: string) => void;
@@ -39,6 +40,8 @@ export function DateCalendar({
   id?: string;
   /** Called with the booked half days once they load. */
   onBooked?: (b: Booked) => void;
+  /** Extra rule for which dates can be picked (e.g. seasonal fisheries). */
+  allowed?: (iso: string) => boolean;
 }) {
   const today = todayInFlorida();
   const [ty, tm] = today.split("-").map(Number);
@@ -136,7 +139,8 @@ export function DateCalendar({
         ))}
         {cells.map((d, i) => {
           if (!d) return <span key={`e${i}`} aria-hidden="true" />;
-          const s = dayStatus(d, booked);
+          const base = dayStatus(d, booked);
+          const s = base.open && allowed && !allowed(d) ? ({ open: false, reason: "closed" } as const) : base;
           const selected = d === value;
           // Only one half day left (or a Monday): show which one.
           const only = s.open && s.freeSlots.length === 1 ? s.freeSlots[0] : null;

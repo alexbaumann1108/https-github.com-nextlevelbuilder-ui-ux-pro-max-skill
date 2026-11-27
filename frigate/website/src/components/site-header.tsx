@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { nav, site } from "@/content/site";
+import { headerNav, nav, site } from "@/content/site";
 import { Logo } from "./logo";
 
 export function SiteHeader() {
@@ -90,8 +90,8 @@ export function SiteHeader() {
           </Link>
 
           <nav aria-label="Main" className="hidden xl:block">
-            <ul className="flex items-center gap-7 text-[0.9375rem] font-semibold">
-              {nav.map((item) => {
+            <ul className="flex items-center gap-6 text-[0.9375rem] font-semibold">
+              {headerNav.map((item) => {
                 const active = pathname === item.href || pathname.startsWith(item.href + "/");
                 return (
                   <li key={item.href}>
@@ -117,7 +117,7 @@ export function SiteHeader() {
               aria-hidden={!showBook}
               tabIndex={showBook ? undefined : -1}
             >
-              Book a trip
+              Book Now
             </Link>
             <button
               ref={toggleRef}

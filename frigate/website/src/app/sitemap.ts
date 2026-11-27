@@ -6,6 +6,9 @@ export default function sitemap(): MetadataRoute.Sitemap {
   const pages: [string, number][] = [
     ["", 1],
     ["/fishery", 0.9],
+    ["/fly-fishing-for-tarpon", 0.8],
+    ["/eco-tours", 0.8],
+    ["/what-to-bring", 0.6],
     ["/book", 0.9],
     ["/captain", 0.7],
     ["/boat", 0.7],

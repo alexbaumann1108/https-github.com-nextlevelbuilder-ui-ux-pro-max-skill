@@ -14,12 +14,21 @@ export type Experience = {
   notes: { label: string; value: string }[];
   /** Leave undefined until there's a real photo; the sketch stands in. */
   photo?: Photo;
+  /** Photo for the home page card only (The Fishery page shows the sketch). */
+  cardPhoto?: Photo;
   /** For seasonal fisheries: usual first and last month (1 = January). */
   /**
    * Season info. `from`/`to` (1 = January) are optional: when set, the booking
    * form flags dates outside them.
    */
-  season?: { from?: number; to?: number; label: string; note: string };
+  season?: {
+    from?: number;
+    to?: number;
+    /** Bookable window as MM-DD; dates outside it can't be requested. */
+    bookable?: { start: string; end: string };
+    label: string;
+    note: string;
+  };
 };
 
 /** The three fisheries, in the owner's words. */
@@ -44,8 +53,9 @@ export const experiences: Experience[] = [
     season: {
       from: 4,
       to: 8,
+      bookable: { start: "04-01", end: "08-31" },
       label: "Seasonal: April to August",
-      note: "Beach snook is seasonal, typically April through August. The exact window depends on water temperature.",
+      note: "Beach snook trips run April through August. The exact window depends on water temperature.",
     },
     photo: {
       src: "/photos/snook-wading-turquoise-water.jpg",
@@ -58,21 +68,29 @@ export const experiences: Experience[] = [
     name: "Tarpon",
     sketch: "tarpon",
     summary:
-      "One of Florida's most exciting fisheries. Big migrating tarpon from late spring through summer, and juvenile tarpon year-round.",
+      "One of Florida's most exciting fisheries. Big migrating tarpon from spring through summer, and juvenile tarpon year-round.",
     body: [
-      "Tarpon are the fish people travel to Florida for: big, acrobatic and unforgettable on a fly rod or heavier tackle.",
-      "The big tarpon are seasonal. They arrive along the beaches in late April or early May and stay through August, and that's when we chase them on fly or heavier tackle. They're too big to fight on light tackle.",
-      "Juvenile tarpon are here year-round, and they're a blast on fly or light tackle, so there's a tarpon to cast to in every season.",
+      "Tarpon are the fish people travel to Florida for: big, acrobatic and unforgettable on a fly rod or a spinning rod.",
+      "The big tarpon are seasonal. They arrive along the beaches in late March and stay through August, and that's when we chase them on fly or with spinning rods.",
+      "Juvenile tarpon are here year-round, and they're a blast on fly or light tackle, so there's a chance at a tarpon in every season.",
     ],
     notes: [
       { label: "Where", value: "The beaches and Pine Island Sound" },
-      { label: "How", value: "Big tarpon: fly or heavier tackle. Juveniles: fly or light tackle" },
+      { label: "How", value: "Fly or spinning tackle, for big tarpon and juveniles" },
       { label: "Fish", value: "Big migrating tarpon and juvenile tarpon" },
-      { label: "Season", value: "Big tarpon late April or early May to August; juveniles year-round" },
+      { label: "Season", value: "Big tarpon late March to August; juveniles year-round" },
     ],
+    cardPhoto: {
+      src: "/photos/tarpon-boatside-release-big-fish.jpg",
+      alt: "A big tarpon released beside the boat in Pine Island Sound",
+      position: "62% 50%",
+    },
     season: {
-      label: "Big tarpon: late April to August. Juveniles: year-round",
-      note: "Big tarpon are seasonal, from late April or early May through August. Juvenile tarpon are here year-round.",
+      from: 3,
+      to: 8,
+      bookable: { start: "03-20", end: "08-31" },
+      label: "Big tarpon: late March to August. Juveniles: year-round",
+      note: "Tarpon trips run from late March through August, when the big tarpon are here.",
     },
   },
   {

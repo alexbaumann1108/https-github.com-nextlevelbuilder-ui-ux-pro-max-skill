@@ -2,7 +2,7 @@ import { site } from "@/content/site";
 import { rates, formatPrice } from "@/content/rates";
 import { experienceOptions } from "@/lib/inquiry";
 import { slotLabel, type Slot } from "@/lib/availability";
-import { calendarIdFromIcs, calendarLink, clock, confirmationMailto, longDate, tripTimes } from "@/lib/booking-links";
+import { calendarIdFromIcs, calendarLink, clock, confirmationMailto, longDate, tackleLabel, tripTimes } from "@/lib/booking-links";
 
 const calendarId = () => calendarIdFromIcs(process.env.BOOKING_CALENDAR_ICS_URL);
 
@@ -32,6 +32,7 @@ type Booking = {
   tripLength: string;
   slot: "am" | "pm" | "";
   message: string;
+  tackle?: string;
 };
 type Contact = { ref: string; kind: "contact"; name: string; email: string; phone: string; message: string };
 export type Inquiry = Booking | Contact;
@@ -59,13 +60,13 @@ function bookingEmail(b: Booking) {
     ["Date", longDate(b.date)],
     ["Time", `${when} (suggested ${clock(start)} to ${clock(end)})`],
     ["Trip", rate ? `${rate.name}, ${rate.hours} hours, ${formatPrice(rate.price)}` : b.tripLength],
-    ["Fishing", exp],
-    ["Anglers", String(b.guests)],
+    ["Trip type", exp],
+    ...(b.tackle ? ([["Fly or spin", tackleLabel(b.tackle)]] as [string, string][]) : []),
+    ["Guests", String(b.guests)],
     ["Name", b.name],
     ["Phone", b.phone],
     ["Email", b.email],
     ["Notes", b.message || "None"],
-    ["Cancellation policy", "Agreed"],
     ["Reference", b.ref],
   ];
 

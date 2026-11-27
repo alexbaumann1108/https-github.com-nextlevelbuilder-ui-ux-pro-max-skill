@@ -24,7 +24,7 @@
   --font-display: var(--font-serif-face), "Libre Caslon Text", Georgia, serif;
   --font-sans: var(--font-text-face), "Avenir Next", Avenir, ui-sans-serif, system-ui, sans-serif;
   --font-label: var(--font-label-face), "Courier New", ui-monospace, monospace;
-  --font-brush: var(--font-brush-face), var(--font-serif-face), Georgia, serif;
+  --font-brush: var(--font-brush-face), var(--font-brush-backup), var(--font-serif-face), Georgia, serif;
 
   --ease-tide: cubic-bezier(0.22, 0.61, 0.36, 1);
 }

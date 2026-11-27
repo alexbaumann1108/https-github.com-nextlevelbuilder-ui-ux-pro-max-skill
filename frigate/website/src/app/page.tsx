@@ -8,7 +8,9 @@ import { site } from "@/content/site";
 import { getReports, formatDate } from "@/lib/reports";
 import { FishSketch } from "@/components/fish-sketch";
 import { Illustration } from "@/components/illustration";
-import { BookingBand, Photo, RatesLedger, SectionHeading } from "@/components/ui";
+import { BookingBand, FaqSection, Notes, Photo, RatesLedger, SectionHeading } from "@/components/ui";
+import { eco } from "@/content/eco";
+import { homeFaq } from "@/content/faq";
 import { LocationMap } from "@/components/location-map";
 
 /**
@@ -40,6 +42,9 @@ function HeroPhoto() {
   );
 }
 
+// Photo strip: the snook, redfish and wading shots (tarpon have their own page).
+const recent = gallery.filter((g) => g.category !== "tarpon");
+
 export default function Home() {
   const reports = getReports().slice(0, 3);
   const specs = boat.specs.filter((s) => s.value);
@@ -55,7 +60,7 @@ export default function Home() {
         <div className="shell grid gap-10 pb-12 pt-32 md:pb-16 lg:grid-cols-12 lg:items-end">
           <div className="lg:col-span-8">
             <h1 className="display-xl brush rise max-w-[15ch]" style={{ animationDelay: "0.15s" }}>
-              Fish Southwest Florida
+              Frigate Fly &amp; Light Tackle Charters
             </h1>
             <p className="label rise mt-4 text-paper/85" style={{ animationDelay: "0.22s" }}>
               {site.location}
@@ -63,8 +68,9 @@ export default function Home() {
               {site.geo.label}
             </p>
             <p className="lede rise mt-6 max-w-2xl text-paper/90" style={{ animationDelay: "0.3s" }}>
-              Experience the incredible inshore fisheries of Sanibel and the
-              surrounding islands with Frigate Fly &amp; Light Tackle Charters.
+              Sight fishing for snook, redfish and tarpon on fly or light tackle,
+              from the beaches of Sanibel and Captiva to the flats of Pine Island
+              Sound. All gear provided.
             </p>
             <div className="rise mt-9 flex flex-col gap-3 sm:flex-row" style={{ animationDelay: "0.45s" }}>
               <Link href="/book" data-book className="btn btn-sun">
@@ -94,7 +100,7 @@ export default function Home() {
               {site.serviceArea.map((a) => (
                 <li key={a}>{a}</li>
               ))}
-              <li className="text-ink-soft">and the surrounding Southwest Florida waters</li>
+              <li className="text-ink-soft">{site.serviceAreaMore}</li>
             </ul>
           </aside>
           <div className="md:col-span-9">
@@ -102,11 +108,14 @@ export default function Home() {
               About Frigate Fly &amp; Light Tackle Charters
             </h2>
             <p className="font-display text-[clamp(1.3rem,2.6vw,2.2rem)] leading-[1.4]">
-              Frigate Fly &amp; Light Tackle Charters offers personalized inshore
-              fishing experiences throughout the waters of Southwest Florida. From
-              sight fishing for snook along the beaches to chasing tarpon across
-              the backcountry, every trip is built around the conditions, the
-              fish, and making the most of your time on the water.
+              Frigate Fly &amp; Light Tackle Charters is a fly fishing first,
+              one-captain guide service on Sanibel Island. Everything we catch on
+              fly, we also fish for with light spinning tackle, from the
+              backcountry to beach snook and tarpon. We sight fish for snook on
+              the beaches, redfish on the flats and tarpon on the beaches and in
+              the bay in the spring and summer. Beginners are welcome, all the
+              gear is on the boat, and every trip is built around the tide, the
+              season and the fish you want to catch.
             </p>
             <Illustration name="fly" className="mt-10 w-64 text-ink/85 md:w-80" />
           </div>
@@ -119,17 +128,19 @@ export default function Home() {
           <SectionHeading
             id="fishery-title"
             label="The fishery"
-            title="Three ways to fish Sanibel"
+            title="Fishing Sanibel through the seasons"
             lede="Each trip is shaped by the season, the tide and what the fish are doing."
           />
           <div className="mt-14 grid gap-12 md:grid-cols-3 md:gap-8">
-            {experiences.map((e, i) => (
+            {experiences.map((e, i) => {
+              const photo = e.cardPhoto ?? e.photo;
+              return (
               <article key={e.slug} className={`flex flex-col ${i === 1 ? "md:mt-16" : ""}`}>
                 <Link href={`/fishery#${e.slug}`} tabIndex={-1} aria-hidden="true" className="group relative block">
                   <div className="relative aspect-square overflow-hidden rounded-[3px] bg-seafoam-pale">
-                    {e.photo ? (
+                    {photo ? (
                       <Photo
-                        photo={e.photo}
+                        photo={photo}
                         sizes="(min-width: 768px) 32vw, 100vw"
                         className="transition-transform duration-700 ease-[var(--ease-tide)] group-hover:scale-[1.04]"
                       />
@@ -139,7 +150,7 @@ export default function Home() {
                       </div>
                     )}
                   </div>
-                  {e.photo && (
+                  {photo && (
                     <div className="absolute -bottom-6 right-3 w-40 rounded-[3px] bg-parchment px-3 py-2 shadow-[0_1px_0_rgb(185_154_114/0.6)]">
                       <FishSketch species={e.sketch} className="w-full text-ink/85" />
                     </div>
@@ -152,7 +163,43 @@ export default function Home() {
                   Learn more<span className="sr-only"> about {e.name}</span>
                 </Link>
               </article>
-            ))}
+              );
+            }
+            )}
+          </div>
+        </div>
+      </section>
+
+      {/* Eco tours */}
+      <section id="eco-tours-intro" aria-labelledby="eco-title" className="scroll-mt-24 border-t border-tan/50 py-20 md:py-28">
+        <div className="shell grid items-center gap-12 lg:grid-cols-12">
+          <div className="relative lg:order-2 lg:col-span-6">
+            <div className="relative aspect-square overflow-hidden rounded-[3px] bg-seafoam-pale sm:aspect-[5/4] lg:aspect-square">
+              <Photo
+                photo={{ src: boat.photo.src, alt: "The Frigate skiff under summer clouds in Pine Island Sound", position: "50% 60%" }}
+                sizes="(min-width: 1024px) 50vw, 100vw"
+              />
+            </div>
+          </div>
+          <div className="lg:col-span-6">
+            <p className="label text-orange-ink">{eco.label}</p>
+            <h2 id="eco-title" className="display-lg brush mt-4">
+              {eco.homeTitle}
+            </h2>
+            <div className="mt-5 space-y-4 text-[1.0625rem] text-ink-soft">
+              {eco.homeBody.map((p) => (
+                <p key={p}>{p}</p>
+              ))}
+            </div>
+            <Notes rows={eco.homeNotes} />
+            <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+              <Link href="/book?trip=eco-tour" data-book className="btn btn-primary">
+                Plan an eco tour
+              </Link>
+              <Link href="/eco-tours" className="btn btn-ink">
+                More about eco tours
+              </Link>
+            </div>
           </div>
         </div>
       </section>
@@ -198,7 +245,7 @@ export default function Home() {
             <h2 id="boat-title" className="display-md mt-3">
               {boat.name}
             </h2>
-            <p className="mt-4 text-ink-soft">{boat.description[0]}</p>
+            <p className="mt-4 text-ink-soft">{boat.summary}</p>
             <dl className="mt-8 border-t border-tan/60">
               {specs.map((s) => (
                 <div key={s.label} className="flex items-baseline gap-3 border-b border-tan/60 py-3">
@@ -225,8 +272,9 @@ export default function Home() {
               Half, three-quarter or full day
             </h2>
             <p className="mt-4 max-w-md text-ink-soft">
-              One boat, one captain, your group. Pick the length of day and we&apos;ll
-              plan it around the tides and the fish.
+              One boat, one captain, up to 2 anglers (3 guests on eco tours).
+              Bigger group? We offer multi-boat trips. Pick the length of day and
+              we&apos;ll plan it around the tides and the fish.
             </p>
             <Illustration name="fly-caster" className="mt-8 hidden w-56 text-ink/85 md:block" />
           </div>
@@ -254,9 +302,9 @@ export default function Home() {
           />
           <div className="mt-12 grid grid-cols-2 gap-3 md:grid-cols-12 md:gap-4">
             {[
-              { p: gallery[1], c: "col-span-2 aspect-[16/10] md:col-span-7 md:row-span-2 md:aspect-auto" },
-              { p: gallery[0], c: "aspect-[4/5] md:col-span-5 md:aspect-[16/11]" },
-              { p: gallery[2], c: "aspect-[4/5] md:col-span-5 md:aspect-[16/11]" },
+              { p: recent[1], c: "col-span-2 aspect-[16/10] md:col-span-7 md:row-span-2 md:aspect-auto" },
+              { p: recent[0], c: "aspect-[4/5] md:col-span-5 md:aspect-[16/11]" },
+              { p: recent[2], c: "aspect-[4/5] md:col-span-5 md:aspect-[16/11]" },
             ].map(({ p, c }) => (
               <Link key={p.src} href={`/gallery#${p.category}`} className={`group relative block overflow-hidden rounded-[3px] ${c}`}>
                 <span className="sr-only">Gallery: {p.alt}</span>
@@ -309,6 +357,22 @@ export default function Home() {
           </ul>
         </div>
       </section>
+
+      <FaqSection
+        id="faq"
+        title="Fly fishing charter FAQ"
+        items={homeFaq}
+        intro={
+          <>
+            Still wondering about something? Call or text{" "}
+            <a href={site.phoneHref} className="link font-bold text-ink">
+              {site.phone}
+            </a>
+            .
+          </>
+        }
+        className="border-y border-tan/50 bg-seafoam-pale/70"
+      />
 
       <LocationMap />
 

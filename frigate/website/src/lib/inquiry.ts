@@ -1,5 +1,7 @@
 import { z } from "zod";
 import { experiences } from "@/content/fishery";
+import { eco, maxGuests } from "@/content/eco";
+import { outOfSeason } from "@/lib/season";
 import { rates } from "@/content/rates";
 import { availabilityProblem } from "@/lib/availability";
 
@@ -7,7 +9,15 @@ import { availabilityProblem } from "@/lib/availability";
 
 export const experienceOptions = [
   ...experiences.map((e) => ({ value: e.slug, label: e.name })),
+  ...eco.options,
   { value: "undecided", label: "Not sure yet, help me choose" },
+];
+
+export const tackleOptions = [
+  { value: "fly", label: "Fly fishing" },
+  { value: "spin", label: "Spin fishing (light tackle)" },
+  { value: "both", label: "A little of both" },
+  { value: "none", label: "No fishing, eco tour only" },
 ] as const;
 
 const experienceValues = experienceOptions.map((o) => o.value) as [string, ...string[]];
@@ -52,24 +62,36 @@ export const bookingSchema = z.object({
     .string()
     .regex(/^\d{4}-\d{2}-\d{2}$/, "Choose your preferred fishing date on the calendar."),
   guests: z.coerce
-    .number({ error: "Enter the number of anglers." })
-    .int("Enter a whole number of anglers.")
-    .min(1, "At least 1 angler is needed.")
-    .max(10, "For groups over 10, call us and we'll work it out."),
+    .number({ error: "Enter the number of guests." })
+    .int("Enter a whole number of guests.")
+    .min(1, "At least 1 guest is needed.")
+    .max(10, "For bigger groups we offer multi-boat trips. Call us and we'll work it out."),
   experience: z.enum(experienceValues, {
-    error: "Choose a type of fishing, or pick “Not sure yet”.",
+    error: "Choose a type of trip, or pick “Not sure yet”.",
   }),
+  tackle: z.enum(["fly", "spin", "both", "none"]).default("fly"),
   tripLength: z.enum(rates.map((r) => String(r.hours)) as [string, ...string[]], {
     error: "Choose how long you'd like to fish.",
   }),
   // Half days only: morning or afternoon. Longer trips take the whole day.
   slot: z.enum(["am", "pm", ""]).default(""),
   message: z.string().trim().max(2000, "Keep your message under 2,000 characters.").default(""),
-  policy: z.literal("yes", { error: "Please agree to the cancellation policy to send your request." }),
   website: z.string().max(0).optional(), // honeypot
 }).superRefine((data, ctx) => {
   // Weekly schedule (booked dates are checked on the server).
+  if (data.guests > maxGuests(data.experience)) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["guests"],
+      message:
+        maxGuests(data.experience) === 2
+          ? "Fishing trips take up to 2 anglers. For bigger groups we offer multi-boat trips."
+          : "Eco tours take up to 3 guests. For bigger groups we offer multi-boat trips.",
+    });
+  }
   if (!/^\d{4}-\d{2}-\d{2}$/.test(data.date)) return;
+  const season = outOfSeason(data.experience, data.date);
+  if (season) ctx.addIssue({ code: "custom", path: ["date"], message: season });
   const problem = availabilityProblem(data.date, Number(data.tripLength) || null, data.slot);
   if (problem) ctx.addIssue({ code: "custom", path: [problem.field], message: problem.message });
 });

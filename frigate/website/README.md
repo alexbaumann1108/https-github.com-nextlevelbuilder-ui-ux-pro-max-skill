@@ -8,6 +8,9 @@ Next.js 16, React 19, TypeScript and Tailwind CSS 4.
 | --- | --- |
 | `/` | Home: hero, introduction, the three fisheries, captain, boat, rates, gallery, reports, map |
 | `/fishery` | Beach Snook, Tarpon, Backcountry & Redfish, rates and FWC regulations |
+| `/fly-fishing-for-tarpon` | Tarpon season, fly rods and flies, release rules and a tarpon FAQ |
+| `/eco-tours` | Eco tours, shelling and lunch trips to the boat-only islands |
+| `/what-to-bring` | Recommended fly rods, lines, leaders and flies, plus what to pack |
 | `/captain` | Meet your captain |
 | `/boat` | The 1720 Action Craft Fly Fisher SE, specifications and equipment |
 | `/gallery` | Photo gallery with categories (`/gallery#snook` opens one category) |
@@ -52,6 +55,9 @@ to touch the page code.
 | Captain name, photo, bio, specialties | `src/content/captain.ts` |
 | Boat description, photos, specifications | `src/content/boat.ts` |
 | Rates | `src/content/rates.ts` |
+| Eco tours | `src/content/eco.ts` |
+| What to bring, tarpon guide | `src/content/gear.ts` |
+| FAQs (home and tarpon) | `src/content/faq.ts` |
 | Gallery photos and categories | `src/content/gallery.ts` |
 | FWC, Windfinder, NOAA and SCCF RECON links | `src/content/links.ts` |
 
