@@ -60,7 +60,7 @@ export default function Home() {
         <div className="shell grid gap-10 pb-12 pt-32 md:pb-16 lg:grid-cols-12 lg:items-end">
           <div className="lg:col-span-8">
             <h1 className="display-xl brush rise max-w-[15ch]" style={{ animationDelay: "0.15s" }}>
-              Frigate Fly &amp; Light Tackle Charters
+              Frigate Fly and Light Tackle Charters
             </h1>
             <p className="label rise mt-4 text-paper/85" style={{ animationDelay: "0.22s" }}>
               {site.location}
