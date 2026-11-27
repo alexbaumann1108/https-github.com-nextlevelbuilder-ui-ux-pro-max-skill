@@ -173,6 +173,7 @@ dialog::backdrop { background: rgb(5 15 20 / .55); }
 .file .doc { display: grid; place-items: center; background: var(--surface-2); text-decoration: none; font-family: var(--display); font-weight: 700; font-size: 1.3rem; color: var(--muted); }
 .file .fname { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .file .btn { justify-self: start; padding: 2px 6px; }
+.pill.scout { color: var(--good); } .cal .mk.scout { background: var(--good); }
 .pill.gift { color: var(--accent); } .pill.free { color: var(--out); }
 .row .amt small { display: block; font-size: .75rem; font-weight: 600; color: var(--muted); }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
@@ -243,7 +244,8 @@ dialog::backdrop { background: rgb(5 15 20 / .55); }
 
   // ================= state =================
   let db = null, mcp = null, sample = null, assets = null, canWrite = true;
-  let trips = [], ledger = [], taxes = [], miles = [], service = [], renewals = [], clients = [];
+  let trips = [], ledger = [], taxes = [], miles = [], service = [], renewals = [], clients = [], scouting = [];
+  let scoutQuery = "";
   let custQuery = "", custSort = "az", clientMail = null, fileKey = null;
   let settings = { name: "", halfPrice: 600, fullPrice: 1100, incomeRate: 12, stateRate: 0, mileRate: 0.70, homePort: "", engineHours: "", engineHoursDate: "" };
   const loaded = { trips: false, ledger: false };
@@ -348,7 +350,8 @@ dialog::backdrop { background: rgb(5 15 20 / .55); }
   function engineNow() {
     if (settings.engineHours === "" || settings.engineHours == null) return null;
     const since = settings.engineHoursDate || "0000-00-00";
-    const add = trips.filter(t => t.status === "completed" && t.date > since && t.date <= iso(today())).reduce((a, t) => a + (+t.hours || 0), 0);
+    const add = trips.filter(t => t.status === "completed" && t.date > since && t.date <= iso(today())).reduce((a, t) => a + (+t.hours || 0), 0)
+      + scouting.filter(x => x.date > since && x.date <= iso(today())).reduce((a, x) => a + (+x.hours || 0), 0);
     return +settings.engineHours + add;
   }
   function serviceStatus(s) {
@@ -492,12 +495,84 @@ dialog::backdrop { background: rgb(5 15 20 / .55); }
     const gp = t.gift === "bought" ? `<span class="pill gift">gift</span>` : t.gift === "free" ? `<span class="pill free">free</span>` : "";
     return `<button class="row" type="button" data-edit-trip="${esc(t.id)}">${dateCell(t.date)}<span class="main"><span class="t1">${TRIP_TYPES[t.type] || "Trip"} charter<span class="pill ${t.type}">${t.type === "half" ? "½ day" : t.type === "full" ? "Full" : "Other"}</span>${gp}${st}${t.example ? `<span class="pill ex">example</span>` : ""}</span><span class="t2">${sub || "&nbsp;"}</span></span>${amt}</button>`;
   }
+  // ---------- SOLO / SCOUTING ----------
+  const scoutCost = x => (+x.fuel || 0) + (+x.otherCost || 0);
+  function scoutRow(x) {
+    const sub = [x.hours ? x.hours + " hrs" : "", x.wind, x.tide, x.waterTemp ? x.waterTemp + "°F" : "", x.caught].filter(Boolean).map(esc).join(" · ");
+    return `<button class="row" type="button" data-edit-scout="${esc(x.id)}">${dateCell(x.date)}<span class="main"><span class="t1">${esc(x.area || "Solo trip")}<span class="pill scout">${esc(x.purpose || "solo")}</span>${(x.photos || []).length ? `<span class="pill other">${x.photos.length} photo${x.photos.length === 1 ? "" : "s"}</span>` : ""}</span><span class="t2">${sub || "&nbsp;"}</span></span><span class="amt" style="color:var(--muted)">${scoutCost(x) ? money(scoutCost(x)) + "<small>cost</small>" : ""}</span></button>`;
+  }
+  function viewScoutLog() {
+    const yr = today().getFullYear();
+    const ys = scouting.filter(x => (x.date || "").startsWith(String(yr)));
+    const list = scouting.slice().sort((a, b) => b.date.localeCompare(a.date));
+    const q = scoutQuery.trim().toLowerCase();
+    const hay = x => [x.area, x.purpose, x.wind, x.tide, x.clarity, x.weather, x.caught, x.worked, x.notes].join(" ").toLowerCase();
+    return `<div class="card"><div class="card-head"><h2>Solo trips & fishing log</h2>${canWrite ? `<button class="btn small primary" type="button" data-act="add-scout">+ Solo trip</button>` : ""}</div>
+      <p class="note" style="margin-top:0">${ys.length ? `${yr}: ${ys.length} trip${ys.length === 1 ? "" : "s"} · ${num(ys.reduce((a, x) => a + (+x.hours || 0), 0), 1)} hours on the water · ${money(ys.reduce((a, x) => a + scoutCost(x), 0))} in costs.` : "Log the days you go out on your own to learn the water: where you went, conditions, what was biting and what worked."} They don't count as charters or income, but their fuel and bait are business expenses, and their hours count toward engine service.</p>
+      ${list.length ? `<div class="field" style="margin-bottom:8px"><input id="scoutSearch" type="search" placeholder="Search your log: spot, species, bait…" value="${esc(scoutQuery)}" autocomplete="off" style="font-size:16px"></div>
+        <div class="list" id="scoutList">${list.slice(0, 60).map(x => scoutRow(x).replace('class="row"', `class="row" data-search="${esc(hay(x))}"${q && !hay(x).includes(q) ? " hidden" : ""}`)).join("")}</div>` : ""}</div>`;
+  }
+  function openScout(x, date) {
+    const isNew = !x;
+    x = x || { date: date || iso(today()), time: "06:30", hours: 4, purpose: "Scouting", area: "", weather: "", wind: "", tide: "", waterTemp: "", clarity: "", caught: "", worked: "", notes: "", fuel: "", gallons: "", otherCost: "", photos: [] };
+    const areas = [...new Set(scouting.map(s => s.area).filter(Boolean))];
+    openForm("scout", isNew ? "" : x.id, `${headH(isNew ? "Log a solo trip" : "Solo trip")}
+      <div class="fgrid">
+        ${field("x-date", "Date", `<input id="x-date" type="date" value="${esc(x.date)}">`)}
+        ${field("x-purpose", "Type", `<select id="x-purpose">${["Scouting", "Fishing on my own", "Practice / learning", "Boat test run", "Other"].map(o => `<option ${x.purpose === o ? "selected" : ""}>${o}</option>`).join("")}</select>`)}
+        ${field("x-time", "Start time", `<input id="x-time" type="time" value="${esc(x.time || "")}">`)}
+        ${field("x-hours", "Hours on the water", `<input id="x-hours" type="number" min="0" step="0.5" inputmode="decimal" value="${esc(x.hours)}">`)}
+        ${field("x-area", "Where you went", `<input id="x-area" value="${esc(x.area)}" list="x-areas" placeholder="e.g. North flats, the jetty" autocomplete="off"><datalist id="x-areas">${areas.map(a => `<option value="${esc(a)}">`).join("")}</datalist>`, "full")}
+        <h3 class="full" style="margin:4px 0 0">Conditions</h3>
+        ${field("x-weather", "Weather", `<input id="x-weather" value="${esc(x.weather)}" placeholder="Sunny, 78°">`)}
+        ${field("x-wind", "Wind", `<input id="x-wind" value="${esc(x.wind)}" placeholder="NE 10–15">`)}
+        ${field("x-tide", "Tide", `<input id="x-tide" value="${esc(x.tide)}" placeholder="Incoming, high 9:40am">`)}
+        ${field("x-wtemp", "Water temp (°F)", `<input id="x-wtemp" type="number" step="0.5" inputmode="decimal" value="${esc(x.waterTemp)}">`)}
+        ${field("x-clarity", "Water clarity", `<select id="x-clarity"><option value="">—</option>${["Clear", "Slightly stained", "Stained", "Murky"].map(o => `<option ${x.clarity === o ? "selected" : ""}>${o}</option>`).join("")}</select>`, "full")}
+        <h3 class="full" style="margin:4px 0 0">What you found</h3>
+        ${field("x-caught", "Fish caught or seen", `<input id="x-caught" value="${esc(x.caught)}" placeholder="3 snook, 1 redfish, tarpon rolling">`, "full")}
+        ${field("x-worked", "What worked", `<input id="x-worked" value="${esc(x.worked)}" placeholder="Live pilchards on the outgoing, white paddle tail">`, "full")}
+        ${field("x-notes", "Notes", `<textarea id="x-notes" placeholder="Spots to try with clients, hazards, GPS marks…">${esc(x.notes)}</textarea>`, "full")}
+        <h3 class="full" style="margin:4px 0 0">Costs</h3>
+        ${field("x-fuel", "Fuel ($)", `<input id="x-fuel" type="number" min="0" step="0.01" inputmode="decimal" value="${esc(x.fuel)}" placeholder="0">`)}
+        ${field("x-gal", "Gallons", `<input id="x-gal" type="number" min="0" step="0.1" inputmode="decimal" value="${esc(x.gallons)}" placeholder="optional">`)}
+        ${field("x-other", "Bait & other ($)", `<input id="x-other" type="number" min="0" step="0.01" inputmode="decimal" value="${esc(x.otherCost)}" placeholder="0">`)}
+        ${assets ? field("x-photos", "Add photos", `<input id="x-photos" type="file" accept="image/*" multiple>`, "full") : ""}
+        ${(x.photos || []).length ? `<div class="full files">${x.photos.map((ph, i) => `<div class="file"><a href="${esc(ph.url)}" target="_blank" rel="noopener"><img src="${esc(ph.url)}" alt="Trip photo"></a><label class="note"><input type="checkbox" class="x-delphoto" value="${i}"> Remove</label></div>`).join("")}</div>` : ""}
+      </div>
+      <p class="note" style="margin:0">Fuel and bait you enter here are added to your expenses automatically, so they count toward your costs and taxes. Business scouting costs are usually deductible. Ask your accountant.</p>
+      ${foot(isNew, "scout", "Save")}`);
+  }
+  async function saveScout(id) {
+    const date = v("#x-date"); if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) throw { msg: "Pick a date." };
+    const prev = id ? scouting.find(x => x.id === id) : null;
+    const ref = id ? db.collection("scouting").doc(id) : db.collection("scouting").doc();
+    const area = v("#x-area"), fuel = +v("#x-fuel") || 0, gallons = +v("#x-gal") || 0, otherCost = +v("#x-other") || 0;
+    const del = new Set([...form.querySelectorAll(".x-delphoto:checked")].map(x => +x.value));
+    const photos = (prev?.photos || []).filter((p, i) => !del.has(i));
+    for (const f of [...($("#x-photos")?.files || [])]) {
+      if (f.size > 20 * 1024 * 1024) continue;
+      try { const up = await assets.upload(f); photos.push({ id: up.id, url: up.url }); } catch { throw { msg: "A photo didn't upload. Try again with fewer or smaller photos." }; }
+    }
+    const note = "Solo trip" + (area ? ": " + area : "");
+    const link = async (ledgerId, amount, cat, extra) => {
+      if (amount > 0) { const lr = ledgerId ? db.collection("ledger").doc(ledgerId) : db.collection("ledger").doc(); await lr.set({ kind: "expense", date, amount, cat, vendor: "", gallons: 0, notes: note, receiptId: "", receiptUrl: "", created: Date.now(), example: false, scoutId: ref.id, ...extra }); return lr.id; }
+      if (ledgerId) await db.collection("ledger").doc(ledgerId).delete();
+      return "";
+    };
+    const fuelLedgerId = await link(prev?.fuelLedgerId, fuel, "fuel", { gallons });
+    const otherLedgerId = await link(prev?.otherLedgerId, otherCost, "bait", {});
+    await ref.set({ date, time: v("#x-time"), hours: +v("#x-hours") || 0, purpose: v("#x-purpose"), area, weather: v("#x-weather"), wind: v("#x-wind"), tide: v("#x-tide"), waterTemp: v("#x-wtemp"), clarity: v("#x-clarity"),
+      caught: v("#x-caught"), worked: v("#x-worked"), notes: $("#x-notes").value.trim(), fuel, gallons, otherCost, fuelLedgerId, otherLedgerId, photos, created: prev?.created || Date.now() });
+  }
+
   function viewTrips() {
     const first = calMonth, y = first.getFullYear(), mo = first.getMonth();
     const start = addDays(first, -first.getDay());
     const byDay = {};
     trips.forEach(t => (byDay[t.date] ||= []).push({ k: t.status === "completed" ? (t.type === "full" ? "full" : "") : t.status }));
     gcal.events.forEach(e => (byDay[e.date] ||= []).push({ k: "gcal" }));
+    scouting.forEach(x => (byDay[x.date] ||= []).push({ k: "scout" }));
     let cells = ["S","M","T","W","T","F","S"].map(d => `<div class="wd">${d}</div>`).join("");
     const t0 = iso(today());
     for (let i = 0; i < 42; i++) {
@@ -508,9 +583,9 @@ dialog::backdrop { background: rgb(5 15 20 / .55); }
     }
     let dayHtml = "";
     if (calSel) {
-      const dt = trips.filter(t => t.date === calSel), de = gcal.events.filter(e => e.date === calSel);
-      dayHtml = `<div style="margin-top:12px"><div class="card-head" style="margin-bottom:4px"><h3>${new Date(pd(calSel)).toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" })}</h3>${canWrite ? `<button class="btn small primary" type="button" data-new-trip-on="${calSel}">+ Trip this day</button>` : ""}</div>
-        ${dt.length || de.length ? `<div class="list">${dt.map(tripRow).join("")}${de.map(gcalRow).join("")}</div>` : `<p class="note">Nothing on this day.</p>`}</div>`;
+      const dt = trips.filter(t => t.date === calSel), de = gcal.events.filter(e => e.date === calSel), ds = scouting.filter(x => x.date === calSel);
+      dayHtml = `<div style="margin-top:12px"><div class="card-head" style="margin-bottom:4px"><h3>${new Date(pd(calSel)).toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" })}</h3>${canWrite ? `<div class="add-row"><button class="btn small primary" type="button" data-new-trip-on="${calSel}">+ Charter</button><button class="btn small" type="button" data-new-scout-on="${calSel}">+ Solo trip</button></div>` : ""}</div>
+        ${dt.length || de.length || ds.length ? `<div class="list">${dt.map(tripRow).join("")}${ds.map(scoutRow).join("")}${de.map(gcalRow).join("")}</div>` : `<p class="note">Nothing on this day.</p>`}</div>`;
     }
     let list = trips.slice();
     if (tripFilter !== "all") list = list.filter(t => tripFilter === t.type || tripFilter === t.status);
@@ -518,8 +593,9 @@ dialog::backdrop { background: rgb(5 15 20 / .55); }
     const f = [["all", "All"], ["booked", "Booked"], ["half", "Half day"], ["full", "Full day"], ["cancelled", "Cancelled"]];
     return `<div class="card"><div class="card-head"><h2>${MONTHS[mo]} ${y}</h2><div class="add-row"><button class="btn small" type="button" data-cal="-1" aria-label="Previous month">‹ Prev</button><button class="btn small" type="button" data-cal="0">Today</button><button class="btn small" type="button" data-cal="1" aria-label="Next month">Next ›</button></div></div>
       <div class="cal">${cells}</div>
-      <div class="legend" style="margin-top:8px;flex-wrap:wrap"><span><span class="dot" style="background:var(--accent)"></span>Half day</span><span><span class="dot" style="background:var(--ink)"></span>Full day</span><span><span class="dot" style="background:var(--warn)"></span>Booked</span><span><span class="dot" style="background:var(--bad)"></span>Cancelled</span><span><span class="dot" style="background:var(--muted)"></span>Google Calendar</span></div>
+      <div class="legend" style="margin-top:8px;flex-wrap:wrap"><span><span class="dot" style="background:var(--accent)"></span>Half day</span><span><span class="dot" style="background:var(--ink)"></span>Full day</span><span><span class="dot" style="background:var(--warn)"></span>Booked</span><span><span class="dot" style="background:var(--bad)"></span>Cancelled</span><span><span class="dot" style="background:var(--good)"></span>Solo / scouting</span><span><span class="dot" style="background:var(--muted)"></span>Google Calendar</span></div>
       ${dayHtml}</div>
+    ${viewScoutLog()}
     <div class="card"><div class="card-head"><h2>All trips</h2><span class="note">${list.length}</span></div>
       <div class="periods" style="margin-bottom:8px">${f.map(([k, l]) => `<button class="chip" type="button" data-tripfilter="${k}" aria-pressed="${tripFilter === k}">${l}</button>`).join("")}</div>
       ${list.length ? `<div class="list">${list.map(tripRow).join("")}</div>` : `<div class="empty"><h3>No trips here yet</h3><p>Tap <b>+ Trip</b> after each charter. Log future bookings too, with status “Booked”.</p></div>`}</div>`;
@@ -561,6 +637,7 @@ dialog::backdrop { background: rgb(5 15 20 / .55); }
       ["Busiest day", busiest],
       ["Cancellations", `${c.canc.length} (${num(cancRate, 0)}%)`],
       ["Free trips given", (() => { const f = c.done.filter(t => t.gift === "free"); return f.length ? `${f.length} · ${money(f.reduce((a, t) => a + (+t.fee || 0), 0))} value` : "—"; })()],
+      ["Solo / scouting trips", (() => { const sc = scouting.filter(x => inRange(x.date, r)); return sc.length ? `${sc.length} · ${num(sc.reduce((a, x) => a + (+x.hours || 0), 0), 1)} hrs · ${money(sc.reduce((a, x) => a + scoutCost(x), 0))} costs` : "—"; })()],
       ["Trips bought as gifts", (() => { const g = c.done.filter(t => t.gift === "bought"); return g.length ? `${g.length} · ${money(g.reduce((a, t) => a + tripIncome(t), 0))}` : "—"; })()],
       ["Best month", best],
     ].map(([k, v]) => `<div class="ins"><span class="k">${k}</span><span class="v">${v}</span></div>`).join("");
@@ -1006,6 +1083,7 @@ dialog::backdrop { background: rgb(5 15 20 / .55); }
     const isNew = !t;
     t = t || Object.assign({ date: iso(today()), time: "07:00", type: "half", status: "completed", fee: settings.halfPrice, tips: "", deposit: "", party: "", hours: 4, pay: "Cash", customer: "", email: "", phone: "", notes: "" }, preset || {});
     openForm("trip", isNew ? "" : t.id, `${headH(isNew ? (preset?.status === "booked" ? "Add booking" : "Log a trip") : "Edit trip")}
+      ${isNew ? `<button class="btn small" type="button" data-act="to-scout" style="justify-self:start">Went out on your own? Log a solo trip instead</button>` : ""}
       <div class="seg" role="group" aria-label="Trip type">${Object.entries(TRIP_TYPES).map(([k, l]) => `<button type="button" data-type="${k}" aria-pressed="${t.type === k}">${l}</button>`).join("")}</div>
       <div class="fgrid">
         ${field("f-date", "Date", `<input id="f-date" type="date" required value="${esc(t.date)}">`)}
@@ -1199,6 +1277,8 @@ dialog::backdrop { background: rgb(5 15 20 / .55); }
         const cur = clients.find(x => x.id === rid)?.log || [];
         await db.collection("clients").doc(rid).update({ log: [...cur, { date: v("#q-date") || iso(today()), text }] });
         dlg.close(); toast("Note saved");
+      } else if (kind === "scout") {
+        await saveScout(id); dlg.close(); toast(id ? "Solo trip updated" : "Solo trip logged");
       } else if (kind === "miles") {
         const mi = +v("#m-mi"); if (!(mi > 0)) throw { msg: "Enter the miles driven." };
         if (!okDate(v("#m-date"))) throw { msg: "Pick a date." };
@@ -1211,6 +1291,11 @@ dialog::backdrop { background: rgb(5 15 20 / .55); }
   async function delEntry(kind) {
     const btn = form.querySelector("[data-del]");
     if (btn.dataset.armed !== "1") { btn.dataset.armed = "1"; btn.textContent = "Tap again to delete"; return; }
+    if (kind === "scout") {
+      const x = scouting.find(y => y.id === form.dataset.id);
+      try { for (const lid of [x?.fuelLedgerId, x?.otherLedgerId].filter(Boolean)) await db.collection("ledger").doc(lid).delete(); await db.collection("scouting").doc(form.dataset.id).delete(); dlg.close(); toast("Deleted"); } catch (e) { showErr(writeErr(e)); }
+      return;
+    }
     const coll = { trip: "trips", ledger: "ledger", renewal: "renewals", service: "service", taxpay: "taxes", miles: "miles", client: "clients" }[kind];
     if (kind === "client") custSel = null;
     try { await db.collection(coll).doc(form.dataset.id).delete(); dlg.close(); toast("Deleted"); } catch (e) { showErr(writeErr(e)); }
@@ -1240,6 +1325,7 @@ dialog::backdrop { background: rgb(5 15 20 / .55); }
     const lines = [["Date", "Kind", "Category / trip type", "Schedule C line", "Status", "Amount", "Tips", "Deposit", "Gallons", "Miles", "Party", "Hours", "Customer / vendor", "Payment", "Receipt", "Notes"].join(",")];
     trips.slice().sort((a, b) => a.date.localeCompare(b.date)).forEach(t => lines.push([t.date, t.gift === "free" ? "Free trip" : t.gift === "bought" ? "Gift trip" : "Trip", q(TRIP_TYPES[t.type] + (t.gift === "bought" && t.giftFrom ? " (paid by " + t.giftFrom + ")" : t.gift === "free" ? " (" + (t.freeReason || "free") + (t.freeTo ? ": " + t.freeTo : "") + ")" : "")), t.gift === "free" ? "No income" : "Line 1 · Gross receipts", t.status, t.gift === "free" ? 0 : t.fee, t.tips, t.deposit, "", "", t.party, t.hours, q(t.customer), q(t.pay), "", q(t.notes)].join(",")));
     ledger.slice().sort((a, b) => a.date.localeCompare(b.date)).forEach(e => lines.push([e.date, e.kind === "income" ? "Income" : "Expense", q(catName(e.cat)), q(e.kind === "income" ? "Line 6 · Other income" : SCHED_C[e.cat] ?? "Not deductible"), "", e.amount, "", "", e.gallons || "", "", "", "", q(e.vendor), "", e.receiptId ? "yes" : "", q(e.notes)].join(",")));
+    scouting.slice().sort((a, b) => a.date.localeCompare(b.date)).forEach(x => lines.push([x.date, "Solo trip", q(x.purpose || "Scouting"), "Costs listed as expenses", "", "", "", "", x.gallons || "", "", "", x.hours || "", q(x.area), "", "", q([x.caught, x.worked, x.notes].filter(Boolean).join(" | "))].join(",")));
     miles.slice().sort((a, b) => a.date.localeCompare(b.date)).forEach(m => lines.push([m.date, "Mileage", "Business miles", q("Line 9 · Car & truck"), "", "", "", "", "", m.miles, "", "", "", "", "", q(m.purpose)].join(",")));
     taxes.slice().sort((a, b) => (a.date || "").localeCompare(b.date || "")).forEach(p => lines.push([p.date, "Tax payment", `${p.year} Q${p.q} estimated`, "", "", p.amount, "", "", "", "", "", "", "", "", "", q(p.note)].join(",")));
     const dl = await window.claude?.use?.("downloads");
@@ -1421,6 +1507,7 @@ ${thread}`;
       upcomingBookings: trips.filter(x => x.status === "booked" && x.date >= iso(t)).sort((a, b) => a.date.localeCompare(b.date)).slice(0, 20).map(x => ({ date: x.date, type: x.type, customer: x.customer, fee: x.fee })),
       taxes: { year: tc.year, netProfitYTD: Math.round(tc.net), estimatedTaxYTD: Math.round(tc.total), projectedYearTax: Math.round(tc.projected), paidSoFar: Math.round(tc.paidTotal), quarters: tc.quarters.map(q => ({ q: q.q, due: q.due, suggested: Math.round(q.suggested), paid: Math.round(q.paid), status: q.status })) },
       maintenance: service.map(s => ({ name: s.name, ...serviceStatus(s) })), renewals: renewals.map(r => ({ name: r.name, due: r.due || null })),
+      soloTripLog: scouting.slice().sort((a, b) => b.date.localeCompare(a.date)).slice(0, 25).map(x => ({ date: x.date, area: x.area, hours: x.hours, wind: x.wind, tide: x.tide, waterTempF: x.waterTemp, clarity: x.clarity, caught: x.caught, whatWorked: x.worked, notes: (x.notes || "").slice(0, 200) })),
       engineHours: engineNow(), topCustomers: customerList().slice(0, 10).map(c => ({ name: c.name, trips: c.trips.length, spent: Math.round(c.spent) })),
       includesExampleData: trips.some(x => x.example) || ledger.some(x => x.example),
     };
@@ -1453,6 +1540,8 @@ Question: ${q}`;
     else if (d.taxyear) { taxYear = +d.taxyear; render(true); }
     else if (d.cal) { calMonth = d.cal === "0" ? new Date(today().getFullYear(), today().getMonth(), 1) : new Date(calMonth.getFullYear(), calMonth.getMonth() + +d.cal, 1); if (d.cal === "0") calSel = iso(today()); render(true); }
     else if (d.day) { calSel = calSel === d.day ? null : d.day; render(true); }
+    else if (d.newScoutOn) openScout(null, d.newScoutOn);
+    else if (d.editScout && canWrite) openScout(scouting.find(x => x.id === d.editScout));
     else if (d.newTripOn) openTrip(null, { date: d.newTripOn, status: d.newTripOn > iso(today()) ? "booked" : "completed" });
     else if (d.cust !== undefined) { if (d.tabto) tab = d.tabto; custSel = d.cust || null; clientMail = null; render(true); window.scrollTo(0, 0); }
     else if (d.custsort) { custSort = d.custsort; render(true); }
@@ -1487,6 +1576,8 @@ Question: ${q}`;
       case "add-renewal": openRenewal(); break;
       case "add-service": openService(); break;
       case "add-miles": openMiles(); break;
+      case "add-scout": openScout(null); break;
+      case "to-scout": openScout(null, v("#f-date")); break;
       case "add-client": openClient(null); break;
       case "engine": openEngine(); break;
       case "connect-mail": connect("mail"); break;
@@ -1514,7 +1605,10 @@ Question: ${q}`;
       incomeRate: Math.min(40, Math.max(0, +f.get("incomeRate") || 0)), stateRate: Math.min(15, Math.max(0, +f.get("stateRate") || 0)), mileRate: Math.max(0, +f.get("mileRate") || 0) };
     try { await db.doc("settings/main").set(body); toast("Settings saved"); } catch (err) { toast(writeErr(err)); }
   });
-  document.addEventListener("input", e => { if (e.target.id === "custSearch") filterClients(e.target.value); });
+  document.addEventListener("input", e => {
+    if (e.target.id === "custSearch") filterClients(e.target.value);
+    if (e.target.id === "scoutSearch") { scoutQuery = e.target.value; const s = scoutQuery.trim().toLowerCase(); document.querySelectorAll("#scoutList [data-search]").forEach(el => { el.hidden = !!s && !el.dataset.search.includes(s); }); }
+  });
   $("#clientFile").addEventListener("change", e => { const files = [...e.target.files]; if (fileKey && files.length) uploadClientFiles(fileKey, files); });
   document.addEventListener("keydown", e => { if (e.key === "Enter" && e.target.id === "askQ" && !e.shiftKey) { e.preventDefault(); ask(); } });
 
@@ -1531,7 +1625,7 @@ Question: ${q}`;
     db.collection("trips").onSnapshot(s => { trips = s.docs.map(d => ({ id: d.id, ...d.data() })); if (!s.metadata.fromCache) loaded.trips = true; done(); render(); }, fail);
     db.collection("ledger").onSnapshot(s => { ledger = s.docs.map(d => ({ id: d.id, ...d.data() })); if (!s.metadata.fromCache) loaded.ledger = true; done(); render(); }, fail);
     const sub = (coll, set) => db.collection(coll).onSnapshot(s => { set(s.docs.map(d => ({ id: d.id, ...d.data() }))); render(); }, () => {});
-    sub("taxes", x => taxes = x); sub("miles", x => miles = x); sub("service", x => service = x); sub("renewals", x => renewals = x); sub("clients", x => clients = x);
+    sub("taxes", x => taxes = x); sub("miles", x => miles = x); sub("service", x => service = x); sub("renewals", x => renewals = x); sub("clients", x => clients = x); sub("scouting", x => scouting = x);
     db.doc("settings/main").onSnapshot(s => { if (s.exists) settings = { ...settings, ...s.data() }; render(); }, () => {});
     window.claude.use("assets").then(a => { assets = a; }).catch(() => {});
     window.claude.use("sample").then(s => { sample = s; render(); }).catch(() => {});
