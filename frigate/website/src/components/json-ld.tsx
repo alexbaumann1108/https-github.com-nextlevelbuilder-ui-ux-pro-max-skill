@@ -26,7 +26,7 @@ export function LocalBusinessJsonLd() {
     email: site.email,
     image: `${siteUrl}/photos/boat-action-craft-under-clouds.jpg`,
     logo: `${siteUrl}/brand/frigate-logo-black.png`,
-    priceRange: "$600–$1,200",
+    priceRange: "$550–$1,000",
     address: {
       "@type": "PostalAddress",
       addressLocality: "Sanibel",

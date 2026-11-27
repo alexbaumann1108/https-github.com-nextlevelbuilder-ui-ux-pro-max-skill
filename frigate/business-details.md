@@ -16,9 +16,9 @@ The single source of truth for contact details on the website and in print.
 | Outboard | 115 Mercury | Confirmed by owner |
 | Trolling motor | Minn Kota Terrova | Confirmed by owner |
 | Shallow-water anchor | Power-Pole | From photos |
-| Half day (4 hours) | $600 per trip | Confirmed by owner |
-| Three-quarter day (6 hours) | $900 per trip | Confirmed by owner |
-| Full day (8 hours) | $1,200 per trip | Confirmed by owner |
+| Half day (4 hours) | $550 per trip | Confirmed by owner |
+| Three-quarter day (6 hours) | $850 per trip | Confirmed by owner |
+| Full day (8 hours) | $1,000 per trip | Confirmed by owner |
 | Availability | Monday mornings (half day only), Tuesday to Friday; two half days (morning and afternoon) per day | Confirmed by owner |
 | Fishing license | Provided through the captain; guests don't buy their own | Confirmed by owner |
 | Captain | Capt. Alex Baumann, from Charlotte, NC; started fly fishing for trout in the NC mountains; six years fishing around Sanibel; specializes in fly fishing and sight fishing | Confirmed by owner |

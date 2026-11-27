@@ -4,7 +4,7 @@ export type Faq = { q: string; a: string };
 export const homeFaq: Faq[] = [
   {
     q: "How much does a fly fishing charter on Sanibel Island cost?",
-    a: "A private fly or light tackle charter costs $600 for a 4-hour half day, $900 for a 6-hour three-quarter day, or $1,200 for an 8-hour full day. The price is per trip, any fishery, and includes all gear and your fishing license.",
+    a: "A private fly or light tackle charter costs $550 for a 4-hour half day, $850 for a 6-hour three-quarter day, or $1,000 for an 8-hour full day. The price is per trip, any fishery, and includes all gear and your fishing license.",
   },
   { q: "Do I need a Florida fishing license on a charter?", a: "No. Your fishing license is covered through the captain's charter license." },
   {
