@@ -54,7 +54,7 @@ export default function BookPage() {
               <ul className="mt-6 space-y-4">
                 <li>
                   <p className="label text-ink-soft">Phone</p>
-                  <a href={site.phoneHref} className="font-display text-[1.6rem] hover:text-seafoam-deep">
+                  <a href={site.phoneHref} className="brush text-[2rem] hover:text-seafoam-deep">
                     {site.phone}
                   </a>
                 </li>

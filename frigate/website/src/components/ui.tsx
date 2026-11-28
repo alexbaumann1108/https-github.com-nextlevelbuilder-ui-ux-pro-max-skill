@@ -122,9 +122,9 @@ export function RatesLedger({ tone = "light" }: { tone?: "light" | "dark" }) {
       <dl className="space-y-1">
         {rates.map((r) => (
           <div key={r.hours} className="flex items-baseline gap-3 py-2">
-            <dt className="shrink-0">
-              <span className="font-display text-[1.375rem] sm:text-[1.5rem]">{r.name}</span>
-              <span className={`label ml-2 ${dark ? "text-parchment/70" : "text-ink-soft"}`}>
+            <dt className="min-w-0 sm:shrink-0">
+              <span className="brush text-[1.3rem] sm:text-[1.85rem]">{r.name}</span>
+              <span className={`label ml-2 whitespace-nowrap ${dark ? "text-parchment/70" : "text-ink-soft"}`}>
                 {r.hours} hrs
               </span>
             </dt>
@@ -132,10 +132,7 @@ export function RatesLedger({ tone = "light" }: { tone?: "light" | "dark" }) {
               aria-hidden="true"
               className={`min-w-6 flex-1 translate-y-[-0.3em] border-b-2 border-dotted ${dark ? "border-parchment/30" : "border-tan"}`}
             />
-            <dd
-              className="font-display text-[1.5rem] sm:text-[1.75rem]"
-              style={{ fontVariantNumeric: "lining-nums tabular-nums" }}
-            >
+            <dd className="brush shrink-0 text-[1.5rem] sm:text-[2.15rem]">
               {formatPrice(r.price)}
             </dd>
           </div>
