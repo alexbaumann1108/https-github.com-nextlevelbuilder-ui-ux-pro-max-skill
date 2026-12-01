@@ -1,6 +1,7 @@
 import { inquirySchema, toFieldErrors, type InquiryResponse } from "@/lib/inquiry";
 import { getBooked } from "@/lib/booked-dates";
 import { availabilityProblem } from "@/lib/availability";
+import { site } from "@/content/site";
 import { emailConfigured, emailOwner, type Inquiry } from "@/lib/notify";
 
 /**
@@ -65,6 +66,13 @@ export async function POST(request: Request) {
     return reply(
       { ok: false, error: "Some details need attention.", fieldErrors: toFieldErrors(parsed.error) },
       422,
+    );
+  }
+
+  if (parsed.data.kind === "booking" && !site.bookingOpen) {
+    return reply(
+      { ok: false, error: `Online booking isn't open yet. Call or text ${site.phone} or email ${site.email}.` },
+      503,
     );
   }
 

@@ -24,8 +24,12 @@ export default function BookPage() {
     <>
       <PageHeader
         label="Book a trip"
-        title="Send a booking inquiry"
-        lede="Pick an open date and send your request. Capt. Alex will get back to you to confirm and plan the day."
+        title={site.bookingOpen ? "Send a booking inquiry" : "Book a trip"}
+        lede={
+          site.bookingOpen
+            ? "Pick an open date and send your request. Capt. Alex will get back to you to confirm and plan the day."
+            : "Online booking opens soon. In the meantime, call, text or email Capt. Alex about a date."
+        }
         art="emblem"
         book={false}
       />
@@ -34,11 +38,22 @@ export default function BookPage() {
         <div className="shell grid gap-14 lg:grid-cols-12">
           <div className="lg:col-span-7">
             <div className="rounded-[3px] border-[1.5px] border-tan bg-paper/80 p-6 shadow-[0_18px_40px_-30px_rgb(42_39_33/0.6)] sm:p-10">
-              <Suspense fallback={<p className="text-ink-soft">Loading the booking form…</p>}>
-                <BookingForm />
-              </Suspense>
+              {site.bookingOpen ? (
+                <Suspense fallback={<p className="text-ink-soft">Loading the booking form…</p>}>
+                  <BookingForm />
+                </Suspense>
+              ) : (
+                <div>
+                  <h2 className="display-md">Online booking opens soon</h2>
+                  <p className="mt-4 text-ink-soft">
+                    We&apos;re not taking online requests just yet. To ask about a date, call or text{" "}
+                    <a href={site.phoneHref} className="link font-bold text-ink">{site.phone}</a> or email{" "}
+                    <a href={`mailto:${site.email}`} className="link font-bold text-ink break-all">{site.email}</a>.
+                  </p>
+                </div>
+              )}
             </div>
-            {site.bookingPlatformUrl && (
+            {site.bookingOpen && site.bookingPlatformUrl && (
               <p className="mt-6 text-ink-soft">
                 Prefer to book online?{" "}
                 <a href={site.bookingPlatformUrl} className="link font-bold text-ink">
@@ -83,6 +98,7 @@ export default function BookPage() {
               </a>
             </div>
 
+            {site.bookingOpen && (
             <div>
               <h2 className="display-md">How booking works</h2>
               <ol className="mt-6 space-y-6">
@@ -99,6 +115,7 @@ export default function BookPage() {
                 ))}
               </ol>
             </div>
+            )}
 
             <div>
               <h2 className="display-md">Rates</h2>

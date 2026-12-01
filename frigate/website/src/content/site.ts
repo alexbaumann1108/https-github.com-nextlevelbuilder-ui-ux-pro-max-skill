@@ -32,6 +32,13 @@ export const site = {
    * "Book online" button beside the inquiry form.
    */
   bookingPlatformUrl: null as string | null,
+
+  /**
+   * Online booking switch. While false, the booking page shows a
+   * "booking opens soon, call or text" note instead of the form, and the
+   * server refuses booking requests. Set to true to open booking.
+   */
+  bookingOpen: false,
 };
 
 /**
