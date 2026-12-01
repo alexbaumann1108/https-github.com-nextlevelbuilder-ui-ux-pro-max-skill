@@ -81,12 +81,6 @@ export default function Home() {
               </Link>
             </div>
           </div>
-          <figure className="hidden lg:col-span-4 lg:block">
-            <FishSketch species="snook" draw className="w-full text-paper/85" />
-            <figcaption className="label mt-1 text-right text-paper/75">
-              Centropomus undecimalis, the common snook
-            </figcaption>
-          </figure>
         </div>
       </section>
 
